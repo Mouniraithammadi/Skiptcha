@@ -1,0 +1,409 @@
+[
+  {
+    "level": 0,
+    "name": "plain html",
+    "url": "https://example.com",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 16.4,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=577",
+      "chrome#1: status=200 block=None len=1989"
+    ],
+    "note": ""
+  },
+  {
+    "level": 0,
+    "name": "static quotes",
+    "url": "https://quotes.toscrape.com/",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 13.3,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=None len=11021"
+    ],
+    "note": ""
+  },
+  {
+    "level": 1,
+    "name": "UA must look like a browser",
+    "url": "https://httpbin.org/headers",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 8.5,
+    "baseline_passed": false,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=None len=819"
+    ],
+    "note": "baseline urllib sends 'Python-urllib'"
+  },
+  {
+    "level": 3,
+    "name": "js-rendered quotes",
+    "url": "https://quotes.toscrape.com/js/",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 19.4,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=5806",
+      "chrome#1: status=200 block=None len=8940"
+    ],
+    "note": "HTML is empty until JS runs"
+  },
+  {
+    "level": 3,
+    "name": "infinite scroll",
+    "url": "https://quotes.toscrape.com/scroll",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 32.6,
+    "baseline_passed": false,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=2671",
+      "chrome#1: status=200 block=None len=35352"
+    ],
+    "note": "needs scrolling to load >10 quotes"
+  },
+  {
+    "level": 3,
+    "name": "delayed content",
+    "url": "https://quotes.toscrape.com/js-delayed/",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 30.2,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=6012",
+      "chrome#1: status=200 block=None len=9146"
+    ],
+    "note": "quotes appear ~10s after load"
+  },
+  {
+    "level": 3,
+    "name": "js rendering product grid",
+    "url": "https://www.scrapingcourse.com/javascript-rendering",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 24.6,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [
+      "turnstile"
+    ],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=30023",
+      "chrome#1: status=200 block=None len=28157"
+    ],
+    "note": ""
+  },
+  {
+    "level": 6,
+    "name": "reCAPTCHA v2 demo loads",
+    "url": "https://www.google.com/recaptcha/api2/demo",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 35.3,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [
+      "recaptcha"
+    ],
+    "attempts": [
+      "http#1: error SSLError: Failed to perform, curl: (35) BoringSSL SSL_connect: Connection closed abruptly (SSL_ERROR_SYSCALL; ",
+      "http#2: error SSLError: Failed to perform, curl: (35) BoringSSL SSL_connect: Connection closed abruptly (SSL_ERROR_SYSCALL; ",
+      "chrome#1: status=200 block=None len=5904"
+    ],
+    "note": "widget detection only; solving needs a solver service"
+  },
+  {
+    "level": 6,
+    "name": "hCaptcha demo loads",
+    "url": "https://accounts.hcaptcha.com/demo",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 9.5,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [
+      "hcaptcha"
+    ],
+    "attempts": [
+      "http#1: status=200 block=None len=4359"
+    ],
+    "note": "widget detection only"
+  },
+  {
+    "level": 7,
+    "name": "Turnstile demo loads",
+    "url": "https://nopecha.com/demo/turnstile",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 29.1,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [
+      "turnstile"
+    ],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=1666",
+      "chrome#1: status=200 block=None len=1937"
+    ],
+    "note": "widget detection only"
+  },
+  {
+    "level": 7,
+    "name": "sannysoft webdriver test",
+    "url": "https://bot.sannysoft.com",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 8.9,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [],
+    "attempts": [
+      "chrome#1: status=200 block=None len=39067"
+    ],
+    "note": "JS-rendered results -> must run in a real browser"
+  },
+  {
+    "level": 7,
+    "name": "headless detection",
+    "url": "https://arh.antoinevastel.com/bots/areyouheadless",
+    "passed": false,
+    "tier": "chrome",
+    "status": 502,
+    "block_reason": null,
+    "seconds": 4.2,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 502: Bad Gateway",
+    "widgets": [],
+    "attempts": [
+      "chrome#1: status=502 block=None len=164"
+    ],
+    "note": "needs a browser; site often returns 502 when its server is down"
+  },
+  {
+    "level": 8,
+    "name": "TLS/HTTP2 fingerprint",
+    "url": "https://tls.peet.ws/api/all",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 28.3,
+    "baseline_passed": true,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: error ConnectionError: Failed to perform, curl: (56) Recv failure: Connection reset by peer. See https://curl.se/libcurl/c/",
+      "http#2: status=200 block=None len=10407"
+    ],
+    "note": "JA3 must be present and not HeadlessChrome"
+  },
+  {
+    "level": 9,
+    "name": "Cloudflare challenge",
+    "url": "https://www.scrapingcourse.com/cloudflare-challenge",
+    "passed": true,
+    "tier": "firefox",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 93.5,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [
+      "turnstile"
+    ],
+    "attempts": [
+      "http#1: status=403 block=cloudflare len=6016",
+      "chrome#1: status=403 block=cloudflare len=44886",
+      "firefox#1: status=200 block=None len=4298"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "Anti-bot challenge",
+    "url": "https://www.scrapingcourse.com/antibot-challenge",
+    "passed": false,
+    "tier": "firefox",
+    "status": 403,
+    "block_reason": "cloudflare",
+    "seconds": 119.0,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [
+      "turnstile"
+    ],
+    "attempts": [
+      "http#1: status=403 block=cloudflare len=5986",
+      "chrome#1: status=403 block=cloudflare len=44731",
+      "firefox#1: status=403 block=cloudflare len=44472"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "Cloudflare (nowsecure)",
+    "url": "https://nowsecure.nl",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 23.2,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [
+      "turnstile"
+    ],
+    "attempts": [
+      "http#1: status=200 block=needs_js len=180009",
+      "chrome#1: status=200 block=None len=179992"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "DataDome: leboncoin",
+    "url": "https://www.leboncoin.fr/",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 9.8,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=None len=522839"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "PerimeterX: zillow",
+    "url": "https://www.zillow.com/",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 10.9,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=None len=425635"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "Kasada: realestate.com.au",
+    "url": "https://www.realestate.com.au/",
+    "passed": true,
+    "tier": "firefox",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 68.3,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 429: Too Many Requests",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=429 block=kasada len=670",
+      "chrome#1: status=429 block=kasada len=725",
+      "firefox#1: status=200 block=None len=844386"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "DataDome: g2",
+    "url": "https://www.g2.com/",
+    "passed": false,
+    "tier": "firefox",
+    "status": 403,
+    "block_reason": "datadome",
+    "seconds": 67.3,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=403 block=datadome len=1883",
+      "chrome#1: status=403 block=datadome len=1458",
+      "firefox#1: status=403 block=datadome len=2713"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "Cloudflare: indeed",
+    "url": "https://www.indeed.com/",
+    "passed": true,
+    "tier": "chrome",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 20.6,
+    "baseline_passed": false,
+    "baseline_info": "HTTPError: HTTP Error 403: Forbidden",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=403 block=cloudflare len=27912",
+      "chrome#1: status=200 block=None len=539659"
+    ],
+    "note": ""
+  },
+  {
+    "level": 9,
+    "name": "Akamai: nike",
+    "url": "https://www.nike.com/",
+    "passed": true,
+    "tier": "http",
+    "status": 200,
+    "block_reason": null,
+    "seconds": 13.2,
+    "baseline_passed": false,
+    "baseline_info": "HTTP 200",
+    "widgets": [],
+    "attempts": [
+      "http#1: status=200 block=None len=393411"
+    ],
+    "note": ""
+  }
+]

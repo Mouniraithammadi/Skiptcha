@@ -1,0 +1,21 @@
+# ── Web framework (app.py) ────────────────────────────────────────────────────
+fastapi>=0.111
+uvicorn[standard]>=0.29
+pydantic>=2.0
+
+# ── HTML parsing (htmlJson.py / smartScraper.py) ──────────────────────────────
+beautifulsoup4>=4.12
+lxml>=5.0
+soupsieve>=2.5
+
+# ── Scraping tiers (smartScraper.py) ─────────────────────────────────────────
+curl_cffi>=0.7
+patchright>=1.50
+camoufox[geoip]>=0.4
+pyvirtualdisplay>=3.0
+
+# one-time setup:
+#   pip install -r requirements.txt
+#   patchright install chrome          # real Google Chrome (best stealth)
+#   python -m camoufox fetch           # anti-detect Firefox build
+#   sudo apt install -y xvfb           # Linux server (Hetzner): headed Chrome inside a virtual display
