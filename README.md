@@ -53,6 +53,8 @@ A high-performance developer platform and anti-bot bypass API for reliable web p
        ┌─────────────────────────────────────────────────────────────┐
        │             HTML-to-JSON Parser [htmlJson.py]               │
        │ • CSS Selector extraction • Tag-attribute tree generation   │
+       │ • Standalone endpoint: POST /v1/html2json                   │
+       │ • Base64 input (html_b64) & auto quote sanitization        │
        └──────────────────────────────┬──────────────────────────────┘
                                       │
                                       ▼
@@ -139,7 +141,8 @@ Content-Type: application/json
   "escalate": true,
   "selector": ".quote",
   "html2json": true,
-  "extract_attrs": true,
+  "keep_attrs": true,
+  "text": true,
   "scroll": false,
   "sleep": 1,
   "timeout": 60,
@@ -150,9 +153,10 @@ Content-Type: application/json
 - `url` (str, required): The target URL to fetch.
 - `level` (int, 1-4, optional): Specific tier. If omitted, runs auto-detect ladder first.
 - `escalate` (bool, default `true`): If the selected level is blocked, automatically try higher levels.
-- `selector` (str, optional): CSS selector to filter returned content.
-- `html2json` (bool, default `false`): Convert matched HTML into structured JSON format.
-- `extract_attrs` (bool, default `true`): Include HTML tag attributes in JSON output.
+- `selector` (str, optional): CSS selector to filter returned content. When present, returns an `elements` array and `matches` count.
+- `html2json` (bool, default `false`): Convert matched HTML into structured JSON format in `data`.
+- `keep_attrs` (bool, default `true`): Include HTML tag attributes in JSON output.
+- `text` (bool, default `false`): Return clean, human-visible text in `text`.
 - `scroll` (bool, default `false`): Automatically scroll down to trigger lazy-loaded / infinite content.
 - `max_scrolls` (int, default `30`): Maximum scroll increments.
 - `sleep` (float, default `0`): Extra seconds to wait after page load.
@@ -163,11 +167,40 @@ Content-Type: application/json
 - `proxy` (str, optional): Custom upstream proxy (`http://user:pass@host:port`).
 - `timeout` (int, default `300`): Navigation timeout in seconds (supports long tasks).
 
+**Response Fields:**
+- `success` (bool): `true` on successful fetch.
+- `elements` (list of str): **List of all matched HTML element strings** (e.g. `[item]` if 1 match, `[item1, item2, ...]` if many).
+- `matches` (int): Number of elements matched by `selector`.
+- `data` (list | dict): Converted JSON tree when `html2json: true`.
+- `html` (str): Raw page or matched HTML.
+- `text` (str): Clean text content when `text: true`.
+
 #### 5. Scrape (GET)
 Convenient URL-query endpoint for quick scripts and cURL:
 ```http
 GET /v1/scrape?url=https://example.com&level=1&html2json=true&token=YOUR_TOKEN
 ```
+
+#### 6. Standalone HTML-to-JSON Converter (POST)
+```http
+POST /v1/html2json
+Content-Type: application/json
+
+{
+  "html": "<div class=\"user\"><h2>Mounir</h2><a href=\"/profile\">Profile</a></div>",
+  "keep_attrs": true
+}
+```
+**Handling Quotes & Complex HTML:**
+- **Base64 (`html_b64`)**: Pass Base64-encoded HTML to avoid escaping quotes (`"`), newlines, or backslashes entirely:
+  ```json
+  {
+    "html_b64": "PGRpdiBjbGFzcz0idXNlciI+PGgyPk1vdW5pcjwvaDI+PC9kaXY+",
+    "keep_attrs": true
+  }
+  ```
+- **Automatic Escape Cleaning (`clean_escapes: true`)**: Enabled by default to sanitize extraneous backslashes (`\"` → `"`) caused by JSON double-escaping.
+- **Selective Conversion (`selector`)**: Pass a CSS selector to convert only matching elements into a JSON array in `data`.
 
 ---
 
@@ -194,6 +227,7 @@ Transforms to:
 - Tag name is always the first key.
 - Element attributes become sibling keys (or `@name` if colliding with the tag name).
 - Non-content tags (`<script>`, `<style>`, `<noscript>`) are stripped automatically.
+- Accessible via parameter `html2json: true` in `/v1/scrape` or via the dedicated endpoint `/v1/html2json`.
 
 ---
 

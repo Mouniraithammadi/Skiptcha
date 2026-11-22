@@ -150,7 +150,6 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
 .envrc
 .venv
 env/
@@ -243,5 +242,6 @@ report_levels.json
 # Local runtime logs and configs
 *.log
 config.local.yaml
-.env.local
 
+config.bat
+node_modules
