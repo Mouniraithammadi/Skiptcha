@@ -13,6 +13,7 @@ curl_cffi>=0.7
 patchright>=1.50
 camoufox[geoip]>=0.4
 pyvirtualdisplay>=3.0
+flask
 
 # one-time setup:
 #   pip install -r requirements.txt

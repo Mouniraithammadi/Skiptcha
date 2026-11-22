@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — Cookies & Session Scraping{% endblock %}
+{% block content %}
+<div class="section-label">Session Authentication</div>
+<h1>Passing Cookies (e.g. LinkedIn, Twitter, Amazon)</h1>
+<p style="font-size:16px;color:var(--text2)">
+  <strong>Yes, uploading and passing custom cookies is fully supported.</strong> You can scrape protected platforms like LinkedIn, Facebook, or private dashboards by passing your authenticated browser session cookies along with the target URL.
+</p>
+
+<div class="auth-note" style="border-left:4px solid var(--orange);margin:20px 0;">
+  <span class="icon">⚠️</span>
+  <div>
+    <strong>Important: Increase the Timeout!</strong><br/>
+    Platforms like LinkedIn, heavy SPAs, and anti-bot challenge sites require extra time for browser rendering and session verification. Always set <code>timeout: 300</code> (<strong>5 minutes = 60 * 5 = 300 seconds</strong>).
+  </div>
+</div>
+
+<h2>3 Ways to Supply Cookies</h2>
+<table class="params-table">
+  <tr><th>Format</th><th>Example</th><th>Best For</th></tr>
+  <tr>
+    <td><span class="param-name">Header String</span></td>
+    <td><code>"li_at=AQED...; JSESSIONID=..."</code></td>
+    <td>Quick tests, copying directly from browser DevTools Network tab</td>
+  </tr>
+  <tr>
+    <td><span class="param-name">Dictionary / Key-Value</span></td>
+    <td><code>{"li_at": "AQED...", "JSESSIONID": "ajax:..."}</code></td>
+    <td>Python scripts, API integrations</td>
+  </tr>
+  <tr>
+    <td><span class="param-name">Cookie Objects List</span></td>
+    <td><code>[{"name": "li_at", "value": "AQED...", "domain": ".linkedin.com", "path": "/"}]</code></td>
+    <td>Browser extensions export (e.g. EditThisCookie, Cookie-Editor)</td>
+  </tr>
+</table>
+
+<h2 style="margin-top:32px">Example: Scraping LinkedIn with Cookies & 5-Min Timeout</h2>
+<div class="code-block">
+  <div class="code-tabs">
+    <div class="code-tab active" onclick="switchTab(this,'ckex','py')">Python (Dict Cookies)</div>
+    <div class="code-tab" onclick="switchTab(this,'ckex','curl')">cURL (String Cookies)</div>
+    <div class="code-tab" onclick="switchTab(this,'ckex','js')">JavaScript (Node / Fetch)</div>
+  </div>
+
+  <div class="code-panel active" id="ckex-py">
+    <pre><span class="kw">import</span> requests
+
+payload <span class="op">=</span> {
+    <span class="st">"url"</span>: <span class="st">"https://www.linkedin.com/in/williamhgates/"</span>,
+    <span class="st">"level"</span>: <span class="nm">2</span>,                  <span class="cm"># Real Chrome instance</span>
+    <span class="st">"escalate"</span>: <span class="nm">True</span>,
+    <span class="st">"timeout"</span>: <span class="nm">300</span>,              <span class="cm"># 5 minutes (60 * 5)</span>
+    <span class="st">"scroll"</span>: <span class="nm">True</span>,               <span class="cm"># load lazy profile elements</span>
+    <span class="st">"text"</span>: <span class="nm">True</span>,
+    <span class="st">"cookies"</span>: {
+        <span class="st">"li_at"</span>: <span class="st">"YOUR_LINKEDIN_LI_AT_SESSION_COOKIE"</span>,
+        <span class="st">"JSESSIONID"</span>: <span class="st">"YOUR_JSESSIONID"</span>
+    }
+}
+
+response <span class="op">=</span> requests.<span class="fn">post</span>(
+    <span class="st">"{{ api_base }}/v1/scrape"</span>,
+    headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>},
+    json<span class="op">=</span>payload
+)
+
+result <span class="op">=</span> response.<span class="fn">json</span>()
+<span class="fn">print</span>(<span class="st">f"Status: {result.get('status_code')} | Level: {result.get('level_name')}"</span>)
+<span class="fn">print</span>(result.get(<span class="st">"text"</span>, <span class="st">""</span>)[:<span class="nm">500</span>])</pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+
+  <div class="code-panel" id="ckex-curl">
+    <pre><span class="kw">curl</span> -X POST {{ api_base }}/v1/scrape \
+  -H <span class="st">"Authorization: Bearer {{ token }}"</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{
+    "url": "https://www.linkedin.com/in/williamhgates/",
+    "level": 2,
+    "escalate": true,
+    "timeout": 300,
+    "cookies": "li_at=YOUR_COOKIE_HERE; JSESSIONID=\"ajax:12345\"",
+    "text": true
+  }'</span></pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+
+  <div class="code-panel" id="ckex-js">
+    <pre><span class="kw">const</span> res <span class="op">=</span> <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">"{{ api_base }}/v1/scrape"</span>, {
+  method: <span class="st">"POST"</span>,
+  headers: {
+    <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>,
+    <span class="st">"Content-Type"</span>: <span class="st">"application/json"</span>
+  },
+  body: JSON.<span class="fn">stringify</span>({
+    url: <span class="st">"https://www.linkedin.com/in/williamhgates/"</span>,
+    level: <span class="nm">2</span>,
+    escalate: <span class="nm">true</span>,
+    timeout: <span class="nm">300</span>, <span class="cm">// 5 minutes = 60 * 5</span>
+    cookies: {
+      li_at: <span class="st">"YOUR_COOKIE_HERE"</span>
+    },
+    text: <span class="nm">true</span>
+  })
+});
+<span class="kw">const</span> data <span class="op">=</span> <span class="kw">await</span> res.<span class="fn">json</span>();
+console.<span class="fn">log</span>(data);</pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+</div>
+{% endblock %}
+

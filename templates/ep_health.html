@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — GET /health{% endblock %}
+{% block content %}
+<div class="endpoint-card">
+  <div class="endpoint-header">
+    <span class="method-badge GET">GET</span>
+    <span class="endpoint-path">/health</span>
+    <span class="endpoint-desc">No auth required</span>
+  </div>
+  <div class="endpoint-body">
+    <p class="endpoint-about">
+      Healthcheck and runtime capability check. Reports operational status and which scraping levels are currently installed and enabled.
+    </p>
+
+    <div class="code-block">
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this,'hlth','curl')">cURL</div>
+        <div class="code-tab" onclick="switchTab(this,'hlth','py')">Python</div>
+        <div class="code-tab" onclick="switchTab(this,'hlth','js')">JavaScript</div>
+      </div>
+      <div class="code-panel active" id="hlth-curl">
+        <pre><span class="kw">curl</span> {{ api_base }}/health</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="hlth-py">
+        <pre><span class="kw">import</span> requests
+
+r <span class="op">=</span> requests.<span class="fn">get</span>(<span class="st">"{{ api_base }}/health"</span>)
+<span class="fn">print</span>(r.<span class="fn">json</span>())</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="hlth-js">
+        <pre><span class="kw">const</span> r <span class="op">=</span> <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">"{{ api_base }}/health"</span>);
+console.<span class="fn">log</span>(<span class="kw">await</span> r.<span class="fn">json</span>());</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+    </div>
+
+    <div class="params-title">Expected Response</div>
+    <div class="code-block">
+      <pre>{
+  <span class="ky">"status"</span>: <span class="st">"ok"</span>,
+  <span class="ky">"levels_available"</span>: [<span class="nm">1</span>, <span class="nm">2</span>, <span class="nm">3</span>]
+}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

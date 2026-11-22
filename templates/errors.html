@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — Error Codes{% endblock %}
+{% block content %}
+<div class="section-label">Troubleshooting</div>
+<h1>Error Codes</h1>
+<p>
+  When a request fails, the API responds with <code>"success": false</code> and an error object detailing the specific failure code.
+</p>
+
+<table class="params-table" style="margin-top:20px">
+  <tr><th>Code</th><th>HTTP Status</th><th>Description</th></tr>
+  <tr><td><span class="param-name">unauthorized</span></td><td>401</td><td>Missing or invalid bearer/api token.</td></tr>
+  <tr><td><span class="param-name">invalid_request</span></td><td>422</td><td>Malformed JSON payload or invalid parameters.</td></tr>
+  <tr><td><span class="param-name">invalid_url</span></td><td>422</td><td>URL is malformed or protocol is unsupported.</td></tr>
+  <tr><td><span class="param-name">forbidden_target</span></td><td>403</td><td>Target points to local or private IP addresses (SSRF defense).</td></tr>
+  <tr><td><span class="param-name">selector_not_found</span></td><td>404</td><td>The CSS selector specified was not found on the page.</td></tr>
+  <tr><td><span class="param-name">blocked</span></td><td>502</td><td>Anti-bot challenge could not be cleared by the attempted levels.</td></tr>
+  <tr><td><span class="param-name">level_failed</span></td><td>502</td><td>A strictly pinned level failed to retrieve the page.</td></tr>
+  <tr><td><span class="param-name">server_busy</span></td><td>503</td><td>Browser concurrency limits reached; retry shortly.</td></tr>
+  <tr><td><span class="param-name">timeout</span></td><td>504</td><td>Browser or HTTP fetch exceeded configured timeout seconds.</td></tr>
+</table>
+{% endblock %}
+

@@ -132,6 +132,7 @@ def extract(html: str, selector: Optional[str] = None, *, as_json: bool = False,
         except Exception as e:
             raise SelectorError(f"Invalid CSS selector {selector!r}: {e}") from None
         out["matches"] = len(nodes)
+        out["elements"] = [str(n) for n in nodes]
         out["html"] = "\n".join(str(n) for n in nodes)
         if as_json:
             out["data"] = [node_to_json(n, attrs=attrs) for n in nodes]

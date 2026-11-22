@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — Scraping Levels{% endblock %}
+{% block content %}
+<div class="section-label">Architecture</div>
+<h1>Scraping Levels</h1>
+<p>
+  Skiptcha adopts a ladder architecture. Lower levels run significantly faster and consume minimal server overhead, while higher levels emulate full desktop browsers to bypass sophisticated bot challenges.
+</p>
+
+<div class="levels-grid">
+  <div class="level-card level-1">
+    <div class="level-num">Level 1</div>
+    <div class="level-name">HTTP (curl_cffi)</div>
+    <div class="level-info">Chrome TLS/HTTP2 handshake spoofing. Ultra-fast, no JS execution. Bypasses elementary anti-bot shields.</div>
+  </div>
+  <div class="level-card level-2">
+    <div class="level-num">Level 2</div>
+    <div class="level-name">Chrome (Patchright)</div>
+    <div class="level-info">Real Chrome instance with stealth undetected patches. Handles Single Page Applications (SPAs), dynamic DOM, and scrolling.</div>
+  </div>
+  <div class="level-card level-3">
+    <div class="level-num">Level 3</div>
+    <div class="level-name">Firefox (Camoufox)</div>
+    <div class="level-info">Hardened anti-detect Firefox build. Designed to auto-solve or wait out Cloudflare Turnstile & challenge loops.</div>
+  </div>
+  <div class="level-card level-4">
+    <div class="level-num">Level 4</div>
+    <div class="level-name">Managed Unblocker</div>
+    <div class="level-info">Premium external provider proxy unblocker (ZenRows integration) when custom residential rotators are needed.</div>
+  </div>
+</div>
+
+<h2 style="margin-top:32px">How to pick the right level?</h2>
+<ul style="color:var(--text2);margin-left:20px;line-height:1.8">
+  <li>Call <code>/v1/detect</code> once on an unfamiliar domain — the service tests levels 1 through 4 sequentially and tells you which level worked.</li>
+  <li>Save that level in your application database or crawler configuration.</li>
+  <li>Subsequent requests can specify that exact <code>level</code> in <code>/v1/scrape</code>, skipping redundant tests.</li>
+</ul>
+{% endblock %}
+

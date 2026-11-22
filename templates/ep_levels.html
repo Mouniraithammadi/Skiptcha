@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — GET /v1/levels{% endblock %}
+{% block content %}
+<div class="endpoint-card">
+  <div class="endpoint-header">
+    <span class="method-badge GET">GET</span>
+    <span class="endpoint-path">/v1/levels</span>
+    <span class="endpoint-desc">Inspect all tiers</span>
+  </div>
+  <div class="endpoint-body">
+    <p class="endpoint-about">
+      Returns descriptions of all scraping levels, whether their browser binaries/dependencies are installed, and active concurrency limits.
+    </p>
+
+    <div class="auth-note">
+      <span class="icon">🔑</span>
+      <span>Requires API token authentication.</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this,'lvls','curl')">cURL</div>
+        <div class="code-tab" onclick="switchTab(this,'lvls','py')">Python</div>
+        <div class="code-tab" onclick="switchTab(this,'lvls','js')">JavaScript</div>
+      </div>
+      <div class="code-panel active" id="lvls-curl">
+        <pre><span class="kw">curl</span> <span class="st">"{{ api_base }}/v1/levels?token={{ token }}"</span></pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="lvls-py">
+        <pre><span class="kw">import</span> requests
+
+r <span class="op">=</span> requests.<span class="fn">get</span>(<span class="st">"{{ api_base }}/v1/levels"</span>, headers<span class="op">=</span>{
+    <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>
+})
+<span class="fn">print</span>(r.<span class="fn">json</span>())</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="lvls-js">
+        <pre><span class="kw">const</span> r <span class="op">=</span> <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">"{{ api_base }}/v1/levels"</span>, {
+  headers: { <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span> }
+});
+console.<span class="fn">log</span>(<span class="kw">await</span> r.<span class="fn">json</span>());</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

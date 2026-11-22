@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — Best Practices{% endblock %}
+{% block content %}
+<div class="section-label">Recommendations</div>
+<h1>Best Practices & Tips</h1>
+
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon">🎯</div>
+    <h4>Cache Working Levels</h4>
+    <p>Perform <code>/v1/detect</code> once per domain, store the level in Redis or DB, and use <code>/v1/scrape?level=N</code> on all future requests.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">🛡️</div>
+    <h4>Safe Escalations</h4>
+    <p>Always pair a pinned level with <code>escalate=true</code> in mission-critical scrapers so temporary bot challenges automatically recover.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">🍪</div>
+    <h4>Pass Auth Sessions</h4>
+    <p>Pass existing cookies in header or payload format to scrape account-gated pages without re-authenticating.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">📸</div>
+    <h4>Inspect Block Reasons</h4>
+    <p>Enable <code>"screenshot": true</code> when writing selectors or debugging false-positive bot detections to see the exact UI state.</p>
+  </div>
+</div>
+{% endblock %}
+

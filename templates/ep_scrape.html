@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — /v1/scrape (POST & GET){% endblock %}
+{% block content %}
+<div class="endpoint-card">
+  <div class="endpoint-header">
+    <span class="method-badge POST">POST</span>
+    <span class="method-badge GET" style="margin-left:-6px">GET</span>
+    <span class="endpoint-path">/v1/scrape</span>
+    <span class="endpoint-desc">Scrape with pinned level</span>
+  </div>
+  <div class="endpoint-body">
+    <p class="endpoint-about">
+      Execute scraping on a specified level directly. You can pass parameters via POST JSON body or via GET query parameters (scrape.do style).
+    </p>
+
+    <div class="auth-note" style="border-left:4px solid var(--orange);">
+      <span class="icon">⏱️</span>
+      <div>
+        <strong>Recommended Timeout: 5 Minutes (300 Seconds)</strong><br/>
+        For complex websites (LinkedIn, Cloudflare-protected domains, large SPAs), always configure <code>timeout: 300</code> (60 * 5 seconds) to give browsers sufficient time to resolve challenges and render dynamic content.
+      </div>
+    </div>
+
+    <div class="params-title">Request Parameters</div>
+    <table class="params-table">
+      <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+      <tr><td><span class="param-name">url</span></td><td>string</td><td>-</td><td>Target website URL (http/https)</td></tr>
+      <tr><td><span class="param-name">level</span></td><td>int (1-4)</td><td>auto</td><td>1=http, 2=chrome, 3=firefox, 4=unblocker</td></tr>
+      <tr><td><span class="param-name">timeout</span></td><td>int</td><td>300</td><td><strong>Timeout in seconds (default 300 = 5 minutes). Maximum 600s.</strong></td></tr>
+      <tr><td><span class="param-name">selector</span></td><td>string</td><td>null</td><td>Extract elements matching this CSS selector. When specified, returns <code>elements</code> list and <code>matches</code> count.</td></tr>
+      <tr><td><span class="param-name">wait_selector</span></td><td>string</td><td>null</td><td>Browser levels: wait until this selector exists in the DOM before returning.</td></tr>
+      <tr><td><span class="param-name">html2json</span></td><td>bool</td><td>false</td><td>Parse and return HTML nodes as a structured JSON tree in <code>data</code>. If <code>selector</code> is given, returns a list of JSON nodes.</td></tr>
+      <tr><td><span class="param-name">keep_attrs</span></td><td>bool</td><td>true</td><td>When <code>html2json</code> is enabled, retain element attributes (class, href, id...).</td></tr>
+      <tr><td><span class="param-name">text</span></td><td>bool</td><td>false</td><td>Extract and return clean visible text in the <code>text</code> field.</td></tr>
+      <tr><td><span class="param-name">scroll</span></td><td>bool</td><td>false</td><td>Auto-scroll down page to trigger infinite loading (levels 2 & 3).</td></tr>
+      <tr><td><span class="param-name">max_scrolls</span></td><td>int</td><td>30</td><td>Maximum number of scroll steps when <code>scroll: true</code> (1 - 100).</td></tr>
+      <tr><td><span class="param-name">cookies</span></td><td>str | dict | list</td><td>null</td><td>Pass custom cookies (e.g. LinkedIn session <code>li_at</code>, auth cookies).</td></tr>
+      <tr><td><span class="param-name">escalate</span></td><td>bool</td><td>false</td><td>If pinned level fails, automatically try higher levels.</td></tr>
+      <tr><td><span class="param-name">screenshot</span></td><td>bool</td><td>false</td><td>Return base64-encoded full-page PNG in <code>screenshot</code>.</td></tr>
+      <tr><td><span class="param-name">return_cookies</span></td><td>bool</td><td>false</td><td>Return final session cookies in response.</td></tr>
+    </table>
+
+    <div class="params-title" style="margin-top:28px">Response Output Structure</div>
+    <table class="params-table">
+      <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+      <tr><td><span class="param-name">success</span></td><td>boolean</td><td><code>true</code> when scraping succeeded.</td></tr>
+      <tr><td><span class="param-name">matches</span></td><td>int</td><td>Count of elements matching <code>selector</code> (present when <code>selector</code> is used).</td></tr>
+      <tr><td><span class="param-name">elements</span></td><td>array of strings</td><td><strong>List of all matched outer HTML elements</strong> (e.g. <code>["&lt;a...&gt;", "&lt;a...&gt;"]</code>). If 1 match, returns <code>[item]</code>; if many, returns all.</td></tr>
+      <tr><td><span class="param-name">data</span></td><td>list | object</td><td>Structured JSON tree when <code>html2json: true</code>. Returns a list of JSON objects if <code>selector</code> is provided.</td></tr>
+      <tr><td><span class="param-name">html</span></td><td>string</td><td>Full page HTML or joined HTML of matched selector nodes.</td></tr>
+      <tr><td><span class="param-name">text</span></td><td>string</td><td>Sanitized visible text when <code>text: true</code>.</td></tr>
+      <tr><td><span class="param-name">level</span></td><td>int</td><td>The tier level that successfully fetched the page (1=HTTP, 2=Chrome, 3=Firefox, 4=Unblocker).</td></tr>
+      <tr><td><span class="param-name">elapsed_ms</span></td><td>int</td><td>Total request processing time in milliseconds.</td></tr>
+    </table>
+
+    <div class="code-block" style="margin-top:28px">
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this,'scrp','postcurl')">cURL (Selector & html2json)</div>
+        <div class="code-tab" onclick="switchTab(this,'scrp','get')">GET Query URL</div>
+        <div class="code-tab" onclick="switchTab(this,'scrp','py')">Python POST</div>
+        <div class="code-tab" onclick="switchTab(this,'scrp','pycf')">Cloudflare (Level 3)</div>
+        <div class="code-tab" onclick="switchTab(this,'scrp','js')">JavaScript</div>
+      </div>
+      <div class="code-panel active" id="scrp-postcurl">
+        <pre><span class="kw">curl</span> -X POST {{ api_base }}/v1/scrape \
+  -H <span class="st">"Authorization: Bearer {{ token }}"</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{
+    "url": "https://quotes.toscrape.com/scroll",
+    "level": 2,
+    "scroll": true,
+    "max_scrolls": 5,
+    "selector": ".quote",
+    "html2json": true,
+    "text": true
+  }'</span></pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="scrp-get">
+        <pre><span class="cm"># Direct copy-paste URL for Insomnia or browser</span>
+<span class="st">{{ api_base }}/v1/scrape?token={{ token }}&url=https://quotes.toscrape.com/&level=1&timeout=300&selector=.quote&html2json=true&text=true</span></pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="scrp-py">
+        <pre><span class="kw">import</span> requests
+
+payload <span class="op">=</span> {
+    <span class="st">"url"</span>: <span class="st">"https://quotes.toscrape.com/scroll"</span>,
+    <span class="st">"level"</span>: <span class="nm">2</span>,
+    <span class="st">"scroll"</span>: <span class="nm">True</span>,
+    <span class="st">"selector"</span>: <span class="st">".quote"</span>,          <span class="cm"># Returns 'elements' list and 'matches' count</span>
+    <span class="st">"html2json"</span>: <span class="nm">True</span>,          <span class="cm"># Converts each matched element to JSON in 'data'</span>
+    <span class="st">"text"</span>: <span class="nm">True</span>,
+    <span class="st">"timeout"</span>: <span class="nm">300</span>
+}
+r <span class="op">=</span> requests.<span class="fn">post</span>(
+    <span class="st">"{{ api_base }}/v1/scrape"</span>,
+    headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>},
+    json<span class="op">=</span>payload,
+    timeout<span class="op">=</span><span class="nm">310</span>
+)
+data <span class="op">=</span> r.<span class="fn">json</span>()
+<span class="fn">print</span>(<span class="st">f"Matches count: {data.get('matches')}"</span>)
+<span class="fn">print</span>(<span class="st">f"All HTML elements: {len(data.get('elements', []))} items"</span>)
+<span class="fn">print</span>(<span class="st">f"JSON data: {data.get('data')}"</span>)</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="scrp-pycf">
+        <pre><span class="kw">import</span> requests
+
+payload <span class="op">=</span> {
+    <span class="st">"url"</span>: <span class="st">"https://www.scrapingcourse.com/cloudflare-challenge"</span>,
+    <span class="st">"level"</span>: <span class="nm">3</span>,
+    <span class="st">"escalate"</span>: <span class="nm">True</span>,
+    <span class="st">"timeout"</span>: <span class="nm">300</span>              <span class="cm"># 5 minutes for challenge solving</span>
+}
+r <span class="op">=</span> requests.<span class="fn">post</span>(
+    <span class="st">"{{ api_base }}/v1/scrape"</span>,
+    headers<span class="op">=</span>{<span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>},
+    json<span class="op">=</span>payload,
+    timeout<span class="op">=</span><span class="nm">310</span>
+)
+<span class="fn">print</span>(r.<span class="fn">json</span>())</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="scrp-js">
+        <pre><span class="kw">const</span> res <span class="op">=</span> <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">"{{ api_base }}/v1/scrape"</span>, {
+  method: <span class="st">"POST"</span>,
+  headers: {
+    <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>,
+    <span class="st">"Content-Type"</span>: <span class="st">"application/json"</span>
+  },
+  body: JSON.<span class="fn">stringify</span>({
+    url: <span class="st">"https://quotes.toscrape.com/scroll"</span>,
+    level: <span class="nm">2</span>,
+    scroll: <span class="nm">true</span>,
+    selector: <span class="st">".quote"</span>,
+    html2json: <span class="nm">true</span>,
+    timeout: <span class="nm">300</span>
+  })
+});
+<span class="kw">const</span> data <span class="op">=</span> <span class="kw">await</span> res.<span class="fn">json</span>();
+console.<span class="fn">log</span>(<span class="st">"Matches:"</span>, data.matches);
+console.<span class="fn">log</span>(<span class="st">"Elements list:"</span>, data.elements);
+console.<span class="fn">log</span>(<span class="st">"JSON data:"</span>, data.data);</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

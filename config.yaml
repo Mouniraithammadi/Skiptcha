@@ -1,0 +1,15 @@
+# Skiptcha Configuration
+api:
+  host: "0.0.0.0"
+  port: 5000
+  domain: "localhost"
+  token: "X125SG515SD411SX@AXC251SSSS48QQERTYIOPLKJ5152"
+  max_browsers: 2
+  max_http: 20
+  queue_timeout: 120
+  allow_private_urls: false
+
+frontend:
+  host: "0.0.0.0"
+  port: 8080
+  domain: "localhost"

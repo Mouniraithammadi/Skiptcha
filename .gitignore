@@ -221,3 +221,27 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==========================================
+# Skiptcha Temporary & Generated Files
+# ==========================================
+# Test output HTML files and dumps
+test_output/
+*.html.tmp
+*.dump
+
+# Browser automation profiles and user data dirs
+profiles/
+.cache/
+camoufox-cache/
+.playwright/
+
+# Test reports & execution outputs
+report_levels.json
+*.report.json
+
+# Local runtime logs and configs
+*.log
+config.local.yaml
+.env.local
+

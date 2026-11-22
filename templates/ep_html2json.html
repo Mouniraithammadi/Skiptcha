@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — POST /v1/html2json{% endblock %}
+{% block content %}
+<div class="endpoint-card">
+  <div class="endpoint-header">
+    <span class="method-badge POST">POST</span>
+    <span class="endpoint-path">/v1/html2json</span>
+    <span class="endpoint-desc">Convert HTML to structured JSON</span>
+  </div>
+  <div class="endpoint-body">
+    <p class="endpoint-about">
+      Standalone converter endpoint. Takes raw HTML markup (or Base64-encoded HTML), cleans out scripts/styles/comments, and returns an organized JSON tree.
+    </p>
+
+    <div class="auth-note" style="border-left:4px solid var(--accent);">
+      <span class="icon">💡</span>
+      <div>
+        <strong>Handling Quotes in JSON Payloads:</strong><br/>
+        You have two simple ways to avoid quote escaping issues:
+        <ul style="margin: 6px 0 0 18px;">
+          <li><strong>Base64 (Recommended):</strong> Send <code>"html_b64": "..."</code> — no need to escape quotes or newlines.</li>
+          <li><strong>Automatic Unescape:</strong> <code>clean_escapes: true</code> is enabled by default to automatically clean backslash-escaped quotes (<code>\"</code>) from raw HTML strings.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="params-title">Request Parameters (JSON Body)</div>
+    <table class="params-table">
+      <tr><th>Field</th><th>Type</th><th>Status</th><th>Description</th></tr>
+      <tr>
+        <td><span class="param-name">html</span></td>
+        <td>string</td>
+        <td><span class="param-optional">optional*</span></td>
+        <td>The raw HTML string to convert into JSON. (*Either <code>html</code> or <code>html_b64</code> is required).</td>
+      </tr>
+      <tr>
+        <td><span class="param-name">html_b64</span></td>
+        <td>string</td>
+        <td><span class="param-optional">optional*</span></td>
+        <td>Base64-encoded HTML string. Eliminates all quote escaping and formatting hassles.</td>
+      </tr>
+      <tr>
+        <td><span class="param-name">clean_escapes</span></td>
+        <td>boolean</td>
+        <td><span class="param-optional">optional</span></td>
+        <td>Automatically removes extraneous backslash quotes (<code>\"</code> &rarr; <code>"</code>) caused by double-escaping. Default: <code>true</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="param-name">keep_attrs</span></td>
+        <td>boolean</td>
+        <td><span class="param-optional">optional</span></td>
+        <td>Whether to keep HTML attributes (like <code>class</code>, <code>id</code>, <code>href</code>, <code>src</code>) as sibling keys. Default: <code>true</code>.</td>
+      </tr>
+      <tr>
+        <td><span class="param-name">selector</span></td>
+        <td>string</td>
+        <td><span class="param-optional">optional</span></td>
+        <td>Optional CSS selector. If supplied, only matching elements are converted, returning an array of JSON objects in <code>data</code> and the match count in <code>matches</code>.</td>
+      </tr>
+    </table>
+
+    <div class="params-title" style="margin-top:28px">JSON Tree Schema</div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;font-size:13px;line-height:1.7;">
+      <div>• <strong>Text-only tag:</strong> <code>&lt;h2&gt;Title&lt;/h2&gt;</code> &rarr; <code>{"h2": "Title"}</code></div>
+      <div>• <strong>Tag with attributes:</strong> <code>&lt;a href="https://example.com" class="link"&gt;Click&lt;/a&gt;</code> &rarr; <code>{"a": "Click", "href": "https://example.com", "class": "link"}</code></div>
+      <div>• <strong>Nested elements:</strong> <code>&lt;div class="box"&gt;&lt;p&gt;One&lt;/p&gt;&lt;p&gt;Two&lt;/p&gt;&lt;/div&gt;</code> &rarr; <code>{"div": [{"p": "One"}, {"p": "Two"}], "class": "box"}</code></div>
+      <div>• <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;noscript&gt;</code>, and comments are automatically stripped.</div>
+    </div>
+
+    <div class="code-block" style="margin-top:24px">
+      <div class="code-tabs">
+        <div class="code-tab active" onclick="switchTab(this,'h2j','curl')">cURL</div>
+        <div class="code-tab" onclick="switchTab(this,'h2j','pyb64')">Python (Base64 - Best)</div>
+        <div class="code-tab" onclick="switchTab(this,'h2j','py')">Python (Raw HTML)</div>
+        <div class="code-tab" onclick="switchTab(this,'h2j','js')">JavaScript</div>
+      </div>
+      <div class="code-panel active" id="h2j-curl">
+        <pre><span class="kw">curl</span> -X POST {{ api_base }}/v1/html2json \
+  -H <span class="st">"Authorization: Bearer {{ token }}"</span> \
+  -H <span class="st">"Content-Type: application/json"</span> \
+  -d <span class="st">'{
+    "html": "&lt;div class=\"card\"&gt;&lt;h3&gt;Senior Python Engineer&lt;/h3&gt;&lt;p&gt;Remote&lt;/p&gt;&lt;a href=\"/apply\"&gt;Apply Now&lt;/a&gt;&lt;/div&gt;",
+    "keep_attrs": true
+  }'</span></pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="h2j-pyb64">
+        <pre><span class="kw">import</span> base64, requests
+
+raw_html <span class="op">=</span> <span class="st">"""
+&lt;div style="background:var(--bg3);border:1px solid var(--border);"&gt;
+  &lt;h2&gt;Title&lt;/h2&gt;
+  &lt;a href="https://example.com" class="link"&gt;Click Here&lt;/a&gt;
+&lt;/div&gt;
+"""</span>
+
+<span class="cm"># No need to escape quotes or newlines!</span>
+b64_html <span class="op">=</span> base64.<span class="fn">b64encode</span>(raw_html.<span class="fn">encode</span>()).<span class="fn">decode</span>()
+
+r <span class="op">=</span> requests.<span class="fn">post</span>(
+    <span class="st">"{{ api_base }}/v1/html2json"</span>,
+    headers<span class="op">=</span>{
+        <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>,
+        <span class="st">"Content-Type"</span>: <span class="st">"application/json"</span>
+    },
+    json<span class="op">=</span>{
+        <span class="st">"html_b64"</span>: b64_html,
+        <span class="st">"keep_attrs"</span>: <span class="nm">True</span>
+    }
+)
+<span class="fn">print</span>(r.<span class="fn">json</span>()[<span class="st">"data"</span>])</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="h2j-py">
+        <pre><span class="kw">import</span> requests
+
+r <span class="op">=</span> requests.<span class="fn">post</span>(
+    <span class="st">"{{ api_base }}/v1/html2json"</span>,
+    headers<span class="op">=</span>{
+        <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>,
+        <span class="st">"Content-Type"</span>: <span class="st">"application/json"</span>
+    },
+    json<span class="op">=</span>{
+        <span class="st">"html"</span>: <span class="st">'&lt;div class="card"&gt;&lt;h3&gt;Title&lt;/h3&gt;&lt;/div&gt;'</span>,
+        <span class="st">"clean_escapes"</span>: <span class="nm">True</span>,
+        <span class="st">"keep_attrs"</span>: <span class="nm">True</span>
+    }
+)
+<span class="fn">print</span>(r.<span class="fn">json</span>()[<span class="st">"data"</span>])</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+      <div class="code-panel" id="h2j-js">
+        <pre><span class="kw">const</span> r <span class="op">=</span> <span class="kw">await</span> <span class="fn">fetch</span>(<span class="st">"{{ api_base }}/v1/html2json"</span>, {
+  method: <span class="st">"POST"</span>,
+  headers: {
+    <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>,
+    <span class="st">"Content-Type"</span>: <span class="st">"application/json"</span>
+  },
+  body: JSON.<span class="fn">stringify</span>({
+    html: <span class="st">'&lt;div class="card"&gt;&lt;h3&gt;Engineer&lt;/h3&gt;&lt;a href="/apply"&gt;Apply&lt;/a&gt;&lt;/div&gt;'</span>,
+    keep_attrs: <span class="nm">true</span>
+  })
+});
+<span class="kw">const</span> json <span class="op">=</span> <span class="kw">await</span> r.<span class="fn">json</span>();
+console.<span class="fn">log</span>(json.data);</pre>
+        <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

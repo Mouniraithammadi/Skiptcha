@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Docs — Authentication{% endblock %}
+{% block content %}
+<div class="section-label">Security & Auth</div>
+<h1>Authentication</h1>
+<p>
+  All endpoints on Skiptcha (except <code>/health</code>) enforce API token authorization.
+  You can deliver the token through standard Bearer headers, a custom header, or directly via query parameter.
+</p>
+
+<h3 style="margin-top:24px">Supported Methods</h3>
+<div class="code-block">
+  <div class="code-tabs">
+    <div class="code-tab active" onclick="switchTab(this,'authex','bearer')">Bearer Header (Recommended)</div>
+    <div class="code-tab" onclick="switchTab(this,'authex','header')">X-API-Key Header</div>
+    <div class="code-tab" onclick="switchTab(this,'authex','query')">URL Query Param</div>
+  </div>
+  <div class="code-panel active" id="authex-bearer">
+    <pre><span class="cm"># Pass inside HTTP Authorization header</span>
+<span class="ky">Authorization</span>: <span class="st">Bearer {{ token }}</span></pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+  <div class="code-panel" id="authex-header">
+    <pre><span class="cm"># Pass as custom API key header</span>
+<span class="ky">X-API-Key</span>: <span class="st">{{ token }}</span></pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+  <div class="code-panel" id="authex-query">
+    <pre><span class="cm"># In URL directly (great for Insomnia or browser tests)</span>
+<span class="st">{{ api_base }}/v1/scrape?token={{ token }}&url=https://example.com</span></pre>
+    <button class="btn btn-ghost btn-sm code-copy" onclick="copyCode(this)">📋</button>
+  </div>
+</div>
+
+<h3 style="margin-top:28px">Example in Python Requests</h3>
+<div class="code-block">
+  <pre><span class="kw">import</span> requests
+
+headers <span class="op">=</span> {
+    <span class="st">"Authorization"</span>: <span class="st">"Bearer {{ token }}"</span>
+}
+response <span class="op">=</span> requests.<span class="fn">get</span>(<span class="st">"{{ api_base }}/v1/levels"</span>, headers<span class="op">=</span>headers)
+<span class="fn">print</span>(response.<span class="fn">json</span>())</pre>
+</div>
+{% endblock %}
+

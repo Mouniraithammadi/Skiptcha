@@ -46,12 +46,13 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import smartScraper
 from htmlJson import SelectorError, extract, validate_selector
 from smartScraper import CookieError, ServerBusy
+import config_loader
 
 log = logging.getLogger("skiptcha")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-DEFAULT_TOKEN = "sk_skiptcha_static_token_change_me"
-API_TOKEN = os.getenv("API_TOKEN", DEFAULT_TOKEN)
+DEFAULT_TOKEN = config_loader.API_TOKEN
+API_TOKEN = config_loader.API_TOKEN
 ALLOW_PRIVATE = os.getenv("ALLOW_PRIVATE_URLS") == "1"
 DEFAULT_PROXIES = [p.strip() for p in os.getenv("PROXIES", "").split(",") if p.strip()]
 
@@ -121,7 +122,7 @@ class DetectRequest(BaseModel):
     sleep: float = Field(0, ge=0, le=60, description="Browser levels: extra seconds to wait after load.")
     scroll: bool = Field(False, description="Browser levels: scroll to load lazy / infinite-scroll content.")
     max_scrolls: int = Field(30, ge=1, le=100)
-    timeout: int = Field(45, ge=5, le=180, description="Navigation timeout in seconds.")
+    timeout: int = Field(300, ge=5, le=600, description="Navigation timeout in seconds (default 300 = 5 minutes).")
     proxy: Optional[str] = Field(None, description="Your own proxy: http://user:pass@host:port")
     retries: int = Field(2, ge=1, le=5, description="Attempts per level (matters with proxies).")
     return_cookies: bool = Field(False, description="Return the cookies the session ended with.")
@@ -134,6 +135,23 @@ class ScrapeRequest(DetectRequest):
         None, ge=1, le=4,
         description="1=http 2=chrome 3=firefox 4=unblocker. If omitted the API detects the level first.")
     escalate: bool = Field(False, description="With `level`: if it fails, try higher levels.")
+
+
+class Html2JsonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    html: Optional[str] = Field(None, description="Raw HTML string to parse.")
+    html_b64: Optional[str] = Field(None, description="Base64-encoded HTML string (avoids all quote/backslash escaping issues).")
+    keep_attrs: bool = Field(True, description="Keep element attributes (class, href, id, ...).")
+    clean_escapes: bool = Field(True, description="Automatically unescape backslash-escaped quotes (\") from JSON input.")
+    selector: Optional[str] = Field(None, description="Optional CSS selector to extract matching elements before converting.")
+
+
+class Html2JsonResponse(BaseModel):
+    success: bool
+    data: Any = Field(..., description="Converted JSON tree or list of objects if selector was used.")
+    matches: Optional[int] = Field(None, description="Count of matched elements when selector is used.")
+    error: Optional[ErrorBody] = None
 
 
 class ErrorBody(BaseModel):
@@ -149,6 +167,7 @@ class ScrapeResponse(BaseModel):
     level: Optional[int] = None
     level_name: Optional[str] = None
     html: Optional[str] = None
+    elements: Optional[List[str]] = Field(None, description="List of HTML strings for all matched elements when selector is used.")
     data: Optional[Any] = Field(None, description="html2json output (list of objects when `selector` is used).")
     text: Optional[str] = None
     matches: Optional[int] = None
@@ -278,6 +297,7 @@ async def run_job(req: DetectRequest, *, level: Optional[int] = None,
         body["text"] = ext["text"]
     if req.selector:
         body["matches"] = ext["matches"]
+        body["elements"] = ext.get("elements", [])
     if res.captcha_widgets:
         body["captcha_widgets"] = res.captcha_widgets
     if req.return_cookies:
@@ -381,7 +401,7 @@ async def scrape_get(
     wait_text: Optional[str] = Query(None),
     sleep: float = Query(0),
     scroll: bool = Query(False),
-    timeout: int = Query(45),
+    timeout: int = Query(300, description="Navigation timeout in seconds (e.g. 300 for 5 minutes)"),
     proxy: Optional[str] = Query(None),
     retries: int = Query(2),
     return_cookies: bool = Query(False),
@@ -401,6 +421,44 @@ async def scrape_get(
     return await run_job(req, level=req.level, escalate=req.escalate)
 
 
+@app.post("/v1/html2json", response_model=Html2JsonResponse, response_model_exclude_none=True,
+          dependencies=[Depends(require_token)], summary="Convert raw HTML into a structured JSON tree")
+@app.post("/html2json", response_model=Html2JsonResponse, response_model_exclude_none=True,
+          dependencies=[Depends(require_token)], include_in_schema=False)
+async def html_to_json(req: Html2JsonRequest):
+    raw_html = req.html or ""
+    if req.html_b64:
+        try:
+            raw_html = base64.b64decode(req.html_b64).decode("utf-8", errors="replace")
+        except Exception as e:
+            raise ApiError("invalid_request", f"Invalid base64 in html_b64: {e}") from None
+    elif not raw_html:
+        raise ApiError("invalid_request", "Field 'html' or 'html_b64' is required.")
+
+    if req.clean_escapes and raw_html:
+        raw_html = raw_html.replace(r'\"', '"').replace(r"\'", "'")
+
+    if req.selector:
+        try:
+            validate_selector(req.selector)
+        except SelectorError as e:
+            raise ApiError("invalid_selector", str(e)) from None
+
+    try:
+        ext = await asyncio.to_thread(
+            extract, raw_html, req.selector, as_json=True, attrs=req.keep_attrs
+        )
+    except SelectorError as e:
+        raise ApiError("invalid_selector", str(e)) from None
+    except Exception as e:
+        raise ApiError("invalid_request", f"Failed to parse HTML: {e}") from None
+
+    body: dict = {"success": True, "data": ext["data"]}
+    if req.selector is not None:
+        body["matches"] = ext["matches"]
+    return JSONResponse(jsonable_encoder(body))
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")), workers=1)
+    uvicorn.run("app:app", host=config_loader.API_HOST, port=config_loader.API_PORT, workers=1)

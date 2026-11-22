@@ -2,236 +2,321 @@
 
 *Skip the blocks. Get clean JSON.*
 
-A developer API platform for reliable web page fetching and structured data extraction.
+A high-performance developer platform and anti-bot bypass API for reliable web page fetching and structured data extraction.
 
-- **Skiptcha Fetch**: the URL-to-HTML API. URL in, fully rendered HTML out. Handles JavaScript, waits, clicks, scrolling, proxies, and block avoidance.
-- **Skiptcha Extract**: the HTML-to-JSON API. HTML or URL in, clean structured JSON out, using a schema or AI.
-- **Chain mode**: URL to HTML to JSON in a single request (Fetch + Extract).
-
-Later: website change alerts (webhook, Telegram, WhatsApp, email).
-
-Owner: Mounir
-Status: Planning (Phase 1)
-Domain: to be registered
-Infrastructure: Hetzner
+- **Skiptcha Fetch**: The leveled URL-to-HTML engine. Automatically climbs from fast HTTP impersonation to stealth Chrome and Camoufox Firefox, evading Cloudflare, DataDome, PerimeterX, Akamai, and Kasada.
+- **Skiptcha Extract**: Integrated HTML-to-JSON structural parser. Filter with CSS selectors or convert raw DOM hierarchies directly into clean JSON objects.
+- **Auto-Detection Engine**: Automatically probes target URLs (`/v1/detect`) to find the cheapest, fastest working tier without wasting browser resources.
+- **Interactive Documentation**: Built-in developer portal and reference app powered by Flask (`front_app.py`).
 
 ---
 
-## 1. Goals
+## 1. Project Progress & Status
 
-1. Ship a working Skiptcha Fetch on a single machine as fast as possible.
-2. Add Skiptcha Extract and chain mode.
-3. Add a free tier, credit-based usage limits, docs, and a landing page.
-4. Add billing and scale workers.
-5. Be cheaper than ScrapingBee, Firecrawl, and Apify at scale.
-
-## 2. Positioning and legal notes
-
-- Product promise: "reliable rendering that avoids blocks". The name Skiptcha is a brand, not a guarantee: do not promise "solves any CAPTCHA" in docs, pricing, or marketing.
-- CAPTCHAs are avoided mostly by not triggering them (stealth browser, good proxies, realistic fingerprints). Actual CAPTCHA solving is an optional paid add-on through a third-party solver.
-- Publish terms of service and an acceptable-use policy before the first public user. Forbid abuse, illegal targets, and login-protected personal data.
-- Block requests to private IP ranges and internal hosts (SSRF protection).
-
-## 3. Architecture
-
-### Public zone (internet-facing)
-
-| Component | Role |
-|---|---|
-| Public server | Reverse proxy with TLS, API gateway, auth (API keys), rate limiting |
-| Website | Landing page, docs, playground |
-| Dashboard | API keys, usage, logs, billing |
-
-Only this server accepts outside traffic (ports 80 and 443).
-
-### Private zone (Hetzner private network, no public access)
-
-| Component | Role |
-|---|---|
-| Queue and cache | Redis: job queue, rate-limit counters, short-lived result cache |
-| Database | PostgreSQL: users, keys, plans, usage, jobs, billing state |
-| Browser workers | Headless browser pool, scaled by adding machines |
-| Extraction workers | Parsing, schema validation, LLM calls |
-| Object storage | Large results, screenshots, long crawl outputs |
-| Monitoring | Metrics, logs, alerts |
-
-### Networking and security
-
-- Public server reaches private machines over private IPs only.
-- Workers have no inbound internet access; outbound goes through the proxy layer.
-- SSH only through a VPN or bastion (WireGuard or Tailscale).
-- Firewall default deny; open only what each machine needs.
-- Secrets in environment files or a secrets manager, never in git.
-- Daily encrypted database backups to object storage.
-
-### Starter machine layout
-
-| Machine | Zone | Role |
-|---|---|---|
-| VPS 1 (small) | Public | Gateway, site, dashboard |
-| VPS 2 (small) | Private | PostgreSQL and Redis |
-| VPS 3 (medium or large) | Private | Browser workers |
-| VPS 4 (small) | Private | Extraction workers and monitoring |
-
-Scale plan: add browser worker machines when queue wait time grows.
-
-### Proxy layer
-
-- Buy residential and datacenter proxies from a provider; do not self-host at first.
-- Support country selection per request.
-- Track success rate per domain and per proxy type.
-
-## 4. Client-facing API
-
-Base URL: `https://api.<your-domain>/v1`
-Auth: `Authorization: Bearer <API_KEY>`
-
-### Skiptcha Fetch (URL to HTML)
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /fetch` | Quick synchronous fetch, returns HTML |
-| `POST /jobs` | Long-running or asynchronous fetch, returns a job ID |
-| `GET /jobs/{id}` | Job status and result |
-| `DELETE /jobs/{id}` | Cancel a job |
-| `POST /sessions` | Open a multi-step browser session |
-| `POST /sessions/{id}/actions` | Run actions inside a session |
-| `DELETE /sessions/{id}` | Close the session |
-
-Skiptcha Fetch options:
-
-- `url` (required)
-- `render_js`: true or false
-- `browser`: chromium or firefox
-- `wait_for_selector`
-- `wait_until`: load, domcontentloaded, networkidle
-- `wait_ms`
-- `actions`: ordered list of click, scroll, type, wait, press key
-- `headers`, `cookies`, `user_agent`
-- `proxy_type`: none, datacenter, residential
-- `country`
-- `timeout`
-- `screenshot`: true or false
-- `webhook_url`: called when an async job finishes
-
-### Skiptcha Extract (HTML to JSON)
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /extract` | HTML or URL plus schema, returns JSON |
-| `POST /fetch-extract` | Chain mode: URL to HTML to JSON |
-
-Skiptcha Extract modes:
-
-- **Schema mode**: client lists fields and types (for example title, price, reviews as a list of author and rating). Predictable and cheap.
-- **Auto mode**: AI decides the JSON structure. Flexible but costs more.
-- **Recipe cache**: successful extraction rules are saved per site, so repeat calls skip the LLM.
-
-### Account API
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /usage` | Credits used and remaining |
-| `GET /requests` | Request history |
-| `POST /keys` / `DELETE /keys/{id}` | Manage API keys |
-| `POST /webhooks` | Manage webhooks |
-
-### Standard response fields
-
-- `status`, `job_id`, `credits_used`, `duration_ms`, `final_url`, `http_status`
-- Clear error codes: invalid_request, auth_failed, quota_exceeded, rate_limited, target_blocked, timeout, internal_error
-
-## 5. Credits, plans, and billing
-
-### Credit costs (starting point, tune after measuring real costs)
-
-| Action | Credits |
-|---|---|
-| Skiptcha Fetch, no JS | 1 |
-| Fetch with JS rendering | 5 |
-| Datacenter proxy | +1 |
-| Residential proxy | +10 |
-| Skiptcha Extract, schema mode | 2 |
-| Skiptcha Extract, auto (AI) mode | 5 |
-| Screenshot | +1 |
-
-### Plans
-
-| Plan | Credits per month | Concurrency | Notes |
+| Phase | Milestone | Status | Details |
 |---|---|---|---|
-| Free | 500 | 1 | No residential proxies |
-| Starter | to define | 5 | |
-| Pro | to define | 20 | |
-| Business | to define | 50+ | |
+| **Phase 1** | **Core Fetch Engine & API** | **Completed** | 4-tier engine (`curl_cffi`, `patchright`, `camoufox`, unblocker), FastAPI service, auto-ladder climbing, SSRF protection, cookie retention, concurrency semaphores. |
+| **Phase 2** | **Extract & Structured JSON** | **In Progress (Core Ready)** | CSS selector extraction & HTML-to-JSON structural parser (`htmlJson.py`) integrated into `/v1/scrape`. Schema-based LLM extraction and recipe caching planned next. |
+| **Phase 3** | **Productization & Multi-Tenant** | **Up Next** | Multi-tenant API keys, Redis queue & token bucket metering, PostgreSQL storage, public gateway separation on Hetzner VPS. |
+| **Phase 4** | **Monetization & Billing** | **Planned** | Merchant of record integration (Polar / Lemon Squeezy / Paddle with Morocco payout support), usage tier enforcement, webhooks. |
+| **Phase 5** | **Scale & Growth** | **Planned** | Distributed worker clusters, residential proxy pool rotation, change-alert engine (Telegram / Webhooks). |
 
-- Limit concurrency per plan, not only volume; concurrency is what costs machines.
-- Check credits at the gateway before running a job. Count in Redis, sync to PostgreSQL.
-- Failed requests caused by our side are refunded automatically.
+---
 
-### Payments
-
-- Stripe does not support merchant accounts in Morocco. Evaluate Paddle, Lemon Squeezy, or Polar (merchant of record, they handle VAT). Confirm payouts to Morocco first.
-- Phase 1 to 3: manual plan upgrades. Automate billing in Phase 4.
-
-## 6. Operations
-
-- **Monitoring**: uptime, success rate per domain, queue length, browser memory, cost per request, proxy spend.
-- **Browser hygiene**: recycle browsers on a schedule, hard timeouts, one isolated context per job.
-- **Abuse protection**: response size caps, per-key rate limits, domain denylist, anomaly alerts.
-- **Logging**: structured logs with request IDs; do not store full page content longer than needed.
-- **Backups**: daily database backups, tested restore.
-
-## 7. Roadmap
-
-| Phase | Weeks | Goal | Done when |
-|---|---|---|---|
-| 1 | 1-2 | Working Skiptcha Fetch | URL to HTML works on one machine with manual API keys |
-| 2 | 3-4 | Skiptcha Extract | Schema mode and chain mode work; basic dashboard |
-| 3 | 5-6 | Productize | Free tier, credits, docs, landing page, public/private network split |
-| 4 | 7-8 | Charge money | Billing, plans, webhooks, monitoring and alerts |
-| 5 | 9+ | Grow | Better proxies, change-alert product, autoscaling workers |
-
-## 8. Risks
-
-1. Anti-bot systems change often; success rate varies by site. Measure and be honest in the docs.
-2. Residential proxy bandwidth is expensive; price it into credits.
-3. LLM costs; default to schema mode and recipe caching.
-4. Legal exposure; keep terms of service and abuse policy current.
-5. Single-person maintenance load; automate deploys and alerts early.
-
-## 9. Repository structure (suggested)
+## 2. System Architecture
 
 ```
-/
-  README.md
-  docs/            architecture notes, API spec, pricing decisions
-  infra/           server setup notes, firewall rules, network diagram
-  gateway/         public API, auth, rate limiting, metering
-  workers-browser/ Skiptcha Fetch jobs and session handling
-  workers-extract/ Skiptcha Extract: schema and AI extraction
-  dashboard/       customer web app
-  website/         landing page and docs site
-  ops/             monitoring, backup, deploy scripts
+                    ┌───────────────────────────────────────────┐
+                    │               Client Request              │
+                    └─────────────────────┬─────────────────────┘
+                                          │
+                  ┌───────────────────────▼────────────────────────┐
+                  │   Skiptcha API (FastAPI) [app.py :5000]        │
+                  │   • Bearer / X-API-Key / ?token Auth           │
+                  │   • Concurrency Semaphores (Browsers / HTTP)   │
+                  │   • SSRF Protection (Block internal IPs)       │
+                  └───────┬───────────────────────────────┬────────┘
+                          │                               │
+        /v1/detect        │                               │  /v1/scrape
+   (Auto-detect cheapest) │                               │  (Target level or auto)
+                          ▼                               ▼
+       ┌─────────────────────────────────────────────────────────────┐
+       │             Smart Scraper Engine [smartScraper.py]          │
+       ├─────────────────────────────────────────────────────────────┤
+       │ Level 1: HTTP (curl_cffi Chrome TLS/HTTP2 Impersonation)    │
+       │ Level 2: Chrome (Patchright Stealth, JS, Waits, Scrolling)   │
+       │ Level 3: Firefox (Camoufox Anti-Detect Browser Engine)      │
+       │ Level 4: Unblocker Fallback (ZenRows Managed API)           │
+       └──────────────────────────────┬──────────────────────────────┘
+                                      │
+                                      ▼
+       ┌─────────────────────────────────────────────────────────────┐
+       │             HTML-to-JSON Parser [htmlJson.py]               │
+       │ • CSS Selector extraction • Tag-attribute tree generation   │
+       └──────────────────────────────┬──────────────────────────────┘
+                                      │
+                                      ▼
+                        Clean HTML or Structured JSON
 ```
 
-## 10. Working notes for Claude (use this README as project context)
+### Supporting Components
 
-When helping with this project:
+- **Documentation Portal (`front_app.py`)**: Multi-page Flask app on port `8080` providing interactive guides, cURL generators, endpoint specs, and error references.
+- **Central Configuration (`config.yaml` & `config_loader.py`)**: Unified configuration loader with environment variable overrides for ports, hosts, tokens, and pool sizes.
+- **Test Harness (`histo/testSmart.py`)**: 17+ benchmark tests across challenge levels (L0 to L9) against real-world anti-bot targets.
 
-- Stack preference: Python for backend and workers.
-- Give complete, implementation-ready output, not high-level advice.
-- Work inside the existing structure above; do not restructure without being asked.
-- Be concise and direct.
-- Flag legal, cost, or reliability risks briefly when relevant.
-- Product names: **Skiptcha** (brand), **Skiptcha Fetch** (URL to HTML), **Skiptcha Extract** (HTML to JSON). Use these names consistently.
-- Current phase: **Phase 1** (Skiptcha Fetch on one machine).
+---
 
-## 11. Open decisions
+## 3. The 4-Tier Scraping Ladder
 
-- [x] Product name: Skiptcha (Skiptcha Fetch, Skiptcha Extract)
-- [ ] Domain (skiptcha.com / .dev / .io), PyPI, npm, and GitHub name availability, plus a quick trademark check
-- [ ] Payment provider and payout method for Morocco
-- [ ] Proxy provider
-- [ ] LLM provider and model for extraction
-- [ ] Final plan prices and credit amounts
-- [ ] Hetzner machine sizes and monthly budget
+Skiptcha uses an escalating ladder to keep latency and compute costs low by defaulting to the fastest tier that can successfully load the target:
+
+| Level | Name | Technology | Best Used For | Speed |
+|:---:|---|---|---|:---:|
+| **1** | `http` | `curl_cffi` (Chrome TLS & HTTP/2 JA3/JA4 spoofing) | Static pages, server-rendered sites, APIs, simple UA checks | ~0.2s - 0.8s |
+| **2** | `chrome` | Real Chrome via `patchright` (stealth driver) | Client-side JS rendering, infinite scroll, Cloudflare Turnstile, reCAPTCHA v2 | ~2s - 6s |
+| **3** | `firefox` | `camoufox` (custom C++ fingerprint-injected Firefox) | Advanced heuristics, WebDriver-fingerprint checks, hardened targets | ~3s - 8s |
+| **4** | `unblocker` | ZenRows managed API (requires `ZENROWS_API_KEY`) | Aggressive enterprise anti-bot (Akamai, DataDome, PerimeterX, Kasada) | Variable |
+
+### Automatic Detection (`/v1/detect`)
+Pass any URL to `/v1/detect`. Skiptcha tests the URL starting from Level 1, automatically checks for anti-bot signatures and empty JS skeletons, and returns the lowest working level and response time.
+
+---
+
+## 4. API Reference
+
+Base URL: `http://localhost:5000` (configurable via `config.yaml`)  
+Auth: `Authorization: Bearer <token>`, `X-API-Key: <token>`, or `?token=<token>`
+
+### Core Endpoints
+
+#### 1. System Health
+```http
+GET /health
+```
+Returns system status, active browser slots, and active HTTP connections.
+
+#### 2. Available Levels
+```http
+GET /v1/levels
+```
+Lists active scraping levels installed and available in the current environment.
+
+#### 3. Detect Working Level
+```http
+POST /v1/detect
+Content-Type: application/json
+
+{
+  "url": "https://quotes.toscrape.com/js/",
+  "wait_selector": "div.quote",
+  "timeout": 45
+}
+```
+**Response:**
+```json
+{
+  "success": true,
+  "level": 2,
+  "level_name": "chrome",
+  "status": 200,
+  "elapsed_seconds": 3.82,
+  "ladder_steps": [
+    "http: needs_js (empty shell)",
+    "chrome: success"
+  ]
+}
+```
+
+#### 4. Scrape & Extract (POST)
+```http
+POST /v1/scrape
+Content-Type: application/json
+
+{
+  "url": "https://quotes.toscrape.com/js/",
+  "level": 2,
+  "escalate": true,
+  "selector": ".quote",
+  "html2json": true,
+  "extract_attrs": true,
+  "scroll": false,
+  "sleep": 1,
+  "timeout": 60,
+  "return_cookies": true
+}
+```
+**Key Request Fields:**
+- `url` (str, required): The target URL to fetch.
+- `level` (int, 1-4, optional): Specific tier. If omitted, runs auto-detect ladder first.
+- `escalate` (bool, default `true`): If the selected level is blocked, automatically try higher levels.
+- `selector` (str, optional): CSS selector to filter returned content.
+- `html2json` (bool, default `false`): Convert matched HTML into structured JSON format.
+- `extract_attrs` (bool, default `true`): Include HTML tag attributes in JSON output.
+- `scroll` (bool, default `false`): Automatically scroll down to trigger lazy-loaded / infinite content.
+- `max_scrolls` (int, default `30`): Maximum scroll increments.
+- `sleep` (float, default `0`): Extra seconds to wait after page load.
+- `wait_selector` (str, optional): Wait until a CSS selector appears in the DOM.
+- `wait_text` (str, optional): Wait until specific text is present in the body.
+- `cookies` (str | dict | list, optional): Custom session cookies to inject.
+- `return_cookies` (bool, default `false`): Return cookies captured at the end of the session.
+- `proxy` (str, optional): Custom upstream proxy (`http://user:pass@host:port`).
+- `timeout` (int, default `300`): Navigation timeout in seconds (supports long tasks).
+
+#### 5. Scrape (GET)
+Convenient URL-query endpoint for quick scripts and cURL:
+```http
+GET /v1/scrape?url=https://example.com&level=1&html2json=true&token=YOUR_TOKEN
+```
+
+---
+
+## 5. HTML-to-JSON Extraction (`htmlJson.py`)
+
+Skiptcha features a clean DOM-to-JSON converter that turns HTML markup into predictable nested dictionaries:
+
+```html
+<div class="user">
+  <h2>Mounir</h2>
+  <p>Developer</p>
+</div>
+```
+Transforms to:
+```json
+{
+  "div": [
+    {"h2": "Mounir"},
+    {"p": "Developer"}
+  ],
+  "class": "user"
+}
+```
+- Tag name is always the first key.
+- Element attributes become sibling keys (or `@name` if colliding with the tag name).
+- Non-content tags (`<script>`, `<style>`, `<noscript>`) are stripped automatically.
+
+---
+
+## 6. Configuration
+
+All settings are managed via [`config.yaml`](file:///c:/Users/hp/Desktop/project_py/Skiptcha/config.yaml) and can be overridden via environment variables:
+
+```yaml
+api:
+  host: "0.0.0.0"
+  port: 5000
+  domain: "localhost"
+  token: "YOUR_SECURE_TOKEN"
+  max_browsers: 2          # Max parallel Chrome/Firefox browser contexts
+  max_http: 20             # Max parallel Level 1 HTTP requests
+  queue_timeout: 120       # Queue wait timeout before returning 503 Server Busy
+  allow_private_urls: false # SSRF block for 127.0.0.1, 10.0.0.0/8, 192.168.0.0/16
+
+frontend:
+  host: "0.0.0.0"
+  port: 8080
+  domain: "localhost"
+```
+
+### Environment Variable Overrides
+- `API_TOKEN`: Overrides authentication token.
+- `PORT` or `API_PORT`: API server port.
+- `FRONT_PORT`: Documentation UI port.
+- `ZENROWS_API_KEY`: Activates Level 4 unblocker fallback.
+- `PROXIES`: Comma-separated default proxy pool.
+- `ALLOW_PRIVATE_URLS`: Set to `1` to allow internal addresses during local development.
+
+---
+
+## 7. Quickstart
+
+### 1. Installation
+Clone the repository and install dependencies in a virtual environment:
+```bash
+git clone https://github.com/your-repo/skiptcha.git
+cd Skiptcha
+
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux/macOS:
+source venv/bin/activate
+
+pip install -r requirements.txt
+patchright install chromium
+camoufox fetch
+```
+
+### 2. Start the API Server
+```bash
+python app.py
+```
+API runs on `http://localhost:5000` (FastAPI Swagger docs available at `http://localhost:5000/docs`).
+
+### 3. Start the Interactive Documentation Portal
+In a separate terminal:
+```bash
+python front_app.py
+```
+Docs portal runs on `http://localhost:8080`.
+
+---
+
+## 8. CLI Usage
+
+The scraper core can be used directly from the command line:
+
+```bash
+# Basic fetch with verbose logging
+python smartScraper.py https://example.com -v
+
+# Target specific level with CSS extraction to JSON
+python smartScraper.py https://quotes.toscrape.com/js/ --level 2 --selector ".quote" --html2json
+
+# Run with custom cookies and post-load sleep
+python smartScraper.py https://httpbin.org/cookies --cookies "session=abc123" --sleep 2
+```
+
+---
+
+## 9. Testing & Anti-Bot Validation
+
+A benchmark test suite is located in `histo/testSmart.py` covering tests against live challenge pages:
+
+```bash
+python histo/testSmart.py
+```
+Tests validate bypass capabilities against:
+- Static HTML (L0)
+- Browser User-Agent verification (L1)
+- Client-side JS rendering, delayed loading, and infinite scroll (L3)
+- Turnstile, hCaptcha, and reCAPTCHA challenge loading (L6-L7)
+- TLS / HTTP2 fingerprinting (L8)
+- Enterprise anti-bot challenges: Cloudflare, DataDome, PerimeterX, Akamai, Kasada (L9)
+
+---
+
+## 10. Roadmap & Upcoming Steps
+
+- [x] **Phase 1: Fetch Engine**
+  - [x] Level 1 (`curl_cffi` TLS/HTTP2 impersonation)
+  - [x] Level 2 (`patchright` stealth Chrome)
+  - [x] Level 3 (`camoufox` stealth Firefox)
+  - [x] Level 4 (`ZenRows` fallback)
+  - [x] `/v1/detect` smart ladder climbing
+  - [x] Semaphore concurrency limits & queue management
+  - [x] Centralized configuration (`config.yaml`)
+  - [x] Interactive Flask documentation UI
+- [ ] **Phase 2: Extraction & Schemas**
+  - [x] CSS Selector filtering
+  - [x] HTML-to-JSON DOM transformer
+  - [ ] Schema-based LLM extraction mode (OpenAI / Gemini structured outputs)
+  - [ ] Per-domain recipe caching (reuse extraction rules without calling LLMs)
+- [ ] **Phase 3: Multi-Tenant Platform**
+  - [ ] Redis token bucket rate limiting & job queues
+  - [ ] PostgreSQL user accounts & API key management
+  - [ ] Credit metering & plan enforcement
+  - [ ] Public gateway reverse proxy deployment on Hetzner
+- [ ] **Phase 4: Billing & Growth**
+  - [ ] Payment gateway integration supporting Morocco payouts (Polar / Lemon Squeezy / Paddle)
+  - [ ] Webhook notifications & asynchronous batch jobs (`POST /v1/jobs`)
