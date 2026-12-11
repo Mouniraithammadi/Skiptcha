@@ -1,8 +1,12 @@
 # Skiptcha Configuration
+# Change `domain` once here (e.g. "http://44.200.241.47" or "https://yourdomain.com")
+# and all API URLs in docs and clients automatically use <domain>/api
+domain: "http://44.200.241.47.nip.io/"
+api_prefix: "/api"
+
 api:
   host: "0.0.0.0"
   port: 5000
-  domain: "localhost"
   token: "X125SG515SD411SX@AXC251SSSS48QQERTYIOPLKJ5152"
   max_browsers: 2
   max_http: 20
@@ -12,4 +16,7 @@ api:
 frontend:
   host: "0.0.0.0"
   port: 8080
-  domain: "localhost"
+  secret_key: "skiptcha-session-secret-change-in-prod"
+  auth:
+    email: "mounir@gmail.com"
+    password: "123456789"

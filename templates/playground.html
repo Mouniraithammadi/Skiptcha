@@ -1,0 +1,945 @@
+{% extends "base.html" %}
+{% block title %}Skiptcha Console — API Playground{% endblock %}
+{% block main_class %}main-wide{% endblock %}
+{% block token_card %}{% endblock %}
+
+{% block content %}
+<style>
+.pg-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.pg-title-wrap h1{font-size:26px;margin-bottom:4px}
+.pg-title-wrap p{font-size:13.5px;color:var(--text2);margin:0}
+.pg-presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pg-preset-btn{background:var(--bg2);border:1px solid var(--border);color:var(--text2);border-radius:6px;padding:6px 11px;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font);transition:.15s}
+.pg-preset-btn:hover{border-color:var(--accent);color:var(--text);background:var(--bg3)}
+
+/* Top Execution Bar */
+.pg-exec-bar{
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:12px 14px;margin-bottom:18px;
+}
+.pg-endpoint-select{
+  background:var(--bg3);border:1px solid var(--border2);color:var(--text);
+  border-radius:var(--radius);padding:9px 12px;font-family:var(--mono);font-size:13px;font-weight:600;
+  outline:none;cursor:pointer;min-width:210px;
+}
+.pg-endpoint-select:focus{border-color:var(--accent)}
+.pg-live-url{
+  flex:1;min-width:220px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);
+  padding:9px 14px;font-family:var(--mono);font-size:13px;color:var(--text2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pg-live-url strong{color:var(--accent);font-weight:500}
+.pg-run-btn{
+  background:linear-gradient(135deg,#238636,#2ea043);color:#fff;border:none;border-radius:var(--radius);
+  padding:10px 20px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font);transition:.15s;white-space:nowrap;
+}
+.pg-run-btn:hover{filter:brightness(1.1)}
+.pg-run-btn:disabled{opacity:.65;cursor:not-allowed}
+.pg-stop-btn{
+  background:var(--red-bg);color:var(--red);border:1px solid rgba(255,123,114,.35);border-radius:var(--radius);
+  padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;display:none;align-items:center;gap:6px;font-family:var(--font);
+}
+.pg-stop-btn.visible{display:inline-flex}
+
+/* Split Layout */
+.pg-grid{
+  display:grid;grid-template-columns:minmax(360px,0.95fr) minmax(420px,1.15fr);gap:18px;
+  align-items:start;
+}
+.pg-pane{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  overflow:hidden;display:flex;flex-direction:column;
+}
+.pg-pane-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:0 16px;border-bottom:1px solid var(--border);background:var(--bg3);min-height:46px;
+}
+.pg-tabs{display:flex;gap:4px;overflow-x:auto}
+.pg-tab{
+  padding:12px 13px;font-size:12.5px;font-weight:600;color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap;transition:.15s;user-select:none;
+}
+.pg-tab:hover{color:var(--text2)}
+.pg-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.pg-tab .badge-count{
+  margin-left:5px;font-size:10.5px;padding:1px 6px;border-radius:10px;
+  background:var(--bg4);color:var(--text2);font-family:var(--mono);
+}
+
+.pg-pane-body{padding:18px;max-height:74vh;overflow-y:auto}
+.pg-pane-body.no-pad{padding:0}
+
+/* Form Elements */
+.pg-section{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.pg-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.pg-section-title{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--text3);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;
+}
+.pg-field{margin-bottom:13px}
+.pg-field:last-child{margin-bottom:0}
+.pg-field label{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.pg-field label span.hint{font-weight:400;font-size:11.5px;color:var(--text3);font-family:var(--mono)}
+.pg-input,.pg-select,.pg-textarea{
+  width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:9px 12px;color:var(--text);font-family:var(--font);font-size:13.5px;outline:none;transition:border-color .15s;
+}
+.pg-input.mono,.pg-textarea.mono{font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.pg-input:focus,.pg-select:focus,.pg-textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+.pg-textarea{min-height:92px;resize:vertical}
+.pg-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pg-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+.pg-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:4px}
+.pg-check{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius);
+  background:var(--bg);border:1px solid var(--border);cursor:pointer;font-size:12.5px;color:var(--text2);
+  user-select:none;transition:.15s;
+}
+.pg-check:hover{border-color:var(--border2);color:var(--text)}
+.pg-check input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+.pg-raw-editor{
+  width:100%;min-height:430px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:14px;color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.65;
+  outline:none;resize:vertical;
+}
+.pg-raw-editor:focus{border-color:var(--accent)}
+
+/* Response Pane */
+.pg-resp-meta{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;
+  background:rgba(13,17,23,.55);border-bottom:1px solid var(--border);font-size:12px;
+}
+.pg-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  font-family:var(--mono);font-size:11.5px;font-weight:600;background:var(--bg4);color:var(--text2);
+}
+.pg-pill.ok{background:var(--green-bg);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.pg-pill.err{background:var(--red-bg);color:var(--red);border:1px solid rgba(255,123,114,.3)}
+.pg-pill.info{background:var(--accent-glow);color:var(--accent);border:1px solid rgba(88,166,255,.25)}
+
+.pg-empty,.pg-loading{
+  padding:64px 28px;text-align:center;color:var(--text3);
+}
+.pg-empty .icon{font-size:36px;margin-bottom:10px}
+.pg-empty h3{color:var(--text2);margin-bottom:6px;font-size:16px}
+.pg-empty p{font-size:13.5px;max-width:360px;margin:0 auto}
+
+.pg-spinner{
+  width:34px;height:34px;border:3px solid var(--border2);border-top-color:var(--accent);
+  border-radius:50%;animation:pgspin .8s linear infinite;margin:0 auto 14px;
+}
+@keyframes pgspin{to{transform:rotate(360deg)}}
+.pg-timer{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:600;margin-top:6px}
+
+.pg-json-pre{
+  margin:0;padding:18px;font-family:var(--mono);font-size:12.8px;line-height:1.68;
+  color:var(--text);background:var(--bg);overflow-x:auto;white-space:pre-wrap;word-break:break-word;
+}
+.j-key{color:#79c0ff}.j-str{color:#a5d6ff}.j-num{color:#ffa657}.j-bool{color:#ff7b72}.j-null{color:#8b949e;font-style:italic}
+
+.pg-text-box{
+  padding:18px;font-size:14px;line-height:1.75;color:var(--text);white-space:pre-wrap;
+  background:var(--bg);font-family:var(--font);
+}
+.pg-elements-list{padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.pg-elem-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.pg-elem-head{padding:6px 12px;background:var(--bg3);border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11.5px;color:var(--text3)}
+.pg-elem-body{padding:12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-word;margin:0}
+
+.pg-shot-wrap{padding:18px;background:var(--bg);text-align:center}
+.pg-shot-wrap img{max-width:100%;border-radius:var(--radius);border:1px solid var(--border2);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+
+.pg-history{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.pg-hist-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;
+  background:var(--bg2);border:1px solid var(--border);font-size:12px;color:var(--text2);
+  cursor:pointer;font-family:var(--mono);
+}
+.pg-hist-chip:hover{border-color:var(--accent);color:var(--text)}
+.pg-hist-dot{width:7px;height:7px;border-radius:50%}
+.pg-hist-dot.ok{background:var(--green)}.pg-hist-dot.err{background:var(--red)}
+
+@media(max-width:1080px){
+  .pg-grid{grid-template-columns:1fr}
+  .pg-pane-body{max-height:none}
+}
+</style>
+
+<div class="pg-header">
+  <div class="pg-title-wrap">
+    <div class="section-label" style="margin-bottom:4px">Interactive Console</div>
+    <h1>API Testing Playground</h1>
+    <p>Configure parameters, run requests directly from your browser, and inspect formatted responses.</p>
+  </div>
+  <div class="pg-presets">
+    <span style="font-size:12px;color:var(--text3)">Presets:</span>
+    <button type="button" class="pg-preset-btn" onclick="applyPreset('quotes')">⚡ Quotes (L1)</button>
+    <button type="button" class="pg-preset-btn" onclick="applyPreset('detect_js')">🔍 Detect JS Site</button>
+    <button type="button" class="pg-preset-btn" onclick="applyPreset('screenshot')">📸 Chrome Screenshot</button>
+    <button type="button" class="pg-preset-btn" onclick="applyPreset('html2json')">🧩 HTML → JSON</button>
+  </div>
+</div>
+
+<!-- Top Execution Bar -->
+<div class="pg-exec-bar">
+  <select id="ep-select" class="pg-endpoint-select" onchange="onEndpointChange()">
+    <option value="POST:/v1/scrape">POST /v1/scrape</option>
+    <option value="POST:/v1/detect">POST /v1/detect</option>
+    <option value="GET:/v1/scrape">GET /v1/scrape</option>
+    <option value="POST:/v1/html2json">POST /v1/html2json</option>
+    <option value="GET:/v1/levels">GET /v1/levels</option>
+    <option value="GET:/health">GET /health</option>
+  </select>
+
+  <div class="pg-live-url" id="live-url-preview">
+    <strong>{{ api_base }}</strong>/v1/scrape
+  </div>
+
+  <button type="button" class="pg-run-btn" id="run-btn" onclick="runRequest()">
+    <span>▶</span> Run Test
+  </button>
+  <button type="button" class="pg-stop-btn" id="stop-btn" onclick="abortRequest()">
+    <span>⏹</span> Cancel
+  </button>
+</div>
+
+<!-- Apify-style Split Grid -->
+<div class="pg-grid">
+  <!-- LEFT: Request Builder -->
+  <div class="pg-pane">
+    <div class="pg-pane-head">
+      <div class="pg-tabs">
+        <div class="pg-tab active" data-ltab="form" onclick="switchLeftTab('form')">Input Form</div>
+        <div class="pg-tab" data-ltab="raw" onclick="switchLeftTab('raw')">Raw JSON</div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="resetForm()">Reset</button>
+    </div>
+
+    <div class="pg-pane-body" id="left-form-pane">
+      <!-- Auth Token -->
+      <div class="pg-section">
+        <div class="pg-section-title">Authentication</div>
+        <div class="pg-field">
+          <label for="f-token">Bearer Token <span class="hint">Authorization header</span></label>
+          <div style="display:flex;gap:8px">
+            <input id="f-token" type="password" class="pg-input mono" value="{{ token }}" oninput="syncRawFromForm()"/>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleTokenInput(this)">👁️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrape / Detect Fields -->
+      <div id="scrape-fields">
+        <div class="pg-section">
+          <div class="pg-section-title">Target & Engine</div>
+          <div class="pg-field">
+            <label for="f-url">Target URL <span class="hint">required</span></label>
+            <input id="f-url" type="text" class="pg-input mono" value="https://quotes.toscrape.com/" placeholder="https://example.com" oninput="syncRawFromForm()"/>
+          </div>
+
+          <div class="pg-row-2" id="level-row">
+            <div class="pg-field">
+              <label for="f-level">Scraping Level</label>
+              <select id="f-level" class="pg-select" onchange="syncRawFromForm()">
+                <option value="">Auto (detect first)</option>
+                <option value="1" selected>1 — HTTP (curl_cffi)</option>
+                <option value="2">2 — Chrome (Patchright)</option>
+                <option value="3">3 — Firefox (Camoufox)</option>
+                <option value="4">4 — Managed Unblocker</option>
+              </select>
+            </div>
+            <div class="pg-field">
+              <label for="f-timeout">Timeout (seconds) <span class="hint">5 – 600</span></label>
+              <input id="f-timeout" type="number" min="5" max="600" class="pg-input mono" value="120" oninput="syncRawFromForm()"/>
+            </div>
+          </div>
+
+          <div class="pg-row-3">
+            <div class="pg-field">
+              <label for="f-retries">Retries</label>
+              <input id="f-retries" type="number" min="1" max="5" class="pg-input mono" value="2" oninput="syncRawFromForm()"/>
+            </div>
+            <div class="pg-field">
+              <label for="f-sleep">Sleep (s)</label>
+              <input id="f-sleep" type="number" min="0" max="60" step="0.5" class="pg-input mono" value="0" oninput="syncRawFromForm()"/>
+            </div>
+            <div class="pg-field">
+              <label for="f-max-scrolls">Max Scrolls</label>
+              <input id="f-max-scrolls" type="number" min="1" max="100" class="pg-input mono" value="30" oninput="syncRawFromForm()"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="pg-section">
+          <div class="pg-section-title">Extraction & Output</div>
+          <div class="pg-field">
+            <label for="f-selector">CSS Selector <span class="hint">optional</span></label>
+            <input id="f-selector" type="text" class="pg-input mono" value=".quote" placeholder=".article-card, #main h1" oninput="syncRawFromForm()"/>
+          </div>
+
+          <div class="pg-checks">
+            <label class="pg-check"><input type="checkbox" id="f-html2json" checked onchange="syncRawFromForm()"> html2json</label>
+            <label class="pg-check"><input type="checkbox" id="f-text" checked onchange="syncRawFromForm()"> text</label>
+            <label class="pg-check"><input type="checkbox" id="f-keep-attrs" checked onchange="syncRawFromForm()"> keep_attrs</label>
+            <label class="pg-check" id="escalate-wrap"><input type="checkbox" id="f-escalate" onchange="syncRawFromForm()"> escalate</label>
+            <label class="pg-check"><input type="checkbox" id="f-scroll" onchange="syncRawFromForm()"> scroll</label>
+            <label class="pg-check"><input type="checkbox" id="f-screenshot" onchange="syncRawFromForm()"> screenshot</label>
+            <label class="pg-check"><input type="checkbox" id="f-cookies-ret" onchange="syncRawFromForm()"> return_cookies</label>
+            <label class="pg-check"><input type="checkbox" id="f-xhr" onchange="syncRawFromForm()"> capture_xhr</label>
+          </div>
+        </div>
+
+        <div class="pg-section">
+          <div class="pg-section-title">Browser Waits, Cookies & Proxy</div>
+          <div class="pg-row-2">
+            <div class="pg-field">
+              <label for="f-wait-sel">wait_selector</label>
+              <input id="f-wait-sel" type="text" class="pg-input mono" placeholder=".loaded-item" oninput="syncRawFromForm()"/>
+            </div>
+            <div class="pg-field">
+              <label for="f-wait-txt">wait_text</label>
+              <input id="f-wait-txt" type="text" class="pg-input mono" placeholder="Sign in" oninput="syncRawFromForm()"/>
+            </div>
+          </div>
+          <div class="pg-field">
+            <label for="f-cookies">Cookies <span class="hint">string or JSON</span></label>
+            <textarea id="f-cookies" class="pg-textarea mono" style="min-height:60px" placeholder='li_at=...; JSESSIONID=...  or  {"name": "value"}' oninput="syncRawFromForm()"></textarea>
+          </div>
+          <div class="pg-field">
+            <label for="f-proxy">Proxy <span class="hint">http://user:pass@host:port</span></label>
+            <input id="f-proxy" type="text" class="pg-input mono" placeholder="http://user:pass@proxy:8080" oninput="syncRawFromForm()"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- HTML2JSON Fields -->
+      <div id="h2j-fields" style="display:none">
+        <div class="pg-section">
+          <div class="pg-section-title">HTML Input</div>
+          <div class="pg-field">
+            <label for="h-html">Raw HTML <span class="hint">html</span></label>
+            <textarea id="h-html" class="pg-textarea mono" style="min-height:150px" oninput="syncRawFromForm()"><div class="card">
+  <h2>Senior Cloud Engineer</h2>
+  <p>Remote · Full-time</p>
+  <a href="https://example.com/apply" class="btn">Apply Now</a>
+</div></textarea>
+          </div>
+          <div class="pg-field">
+            <label for="h-b64">Base64 HTML <span class="hint">optional html_b64</span></label>
+            <input id="h-b64" type="text" class="pg-input mono" placeholder="Optional base64 HTML string" oninput="syncRawFromForm()"/>
+          </div>
+          <div class="pg-field">
+            <label for="h-selector">CSS Selector <span class="hint">optional</span></label>
+            <input id="h-selector" type="text" class="pg-input mono" placeholder=".card" oninput="syncRawFromForm()"/>
+          </div>
+          <div class="pg-checks">
+            <label class="pg-check"><input type="checkbox" id="h-keep-attrs" checked onchange="syncRawFromForm()"> keep_attrs</label>
+            <label class="pg-check"><input type="checkbox" id="h-clean-esc" checked onchange="syncRawFromForm()"> clean_escapes</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- No-body GET Fields -->
+      <div id="nobody-fields" style="display:none">
+        <div class="auth-note" style="margin:0">
+          <span class="icon">ℹ️</span>
+          <div>
+            <strong>No request payload required</strong><br/>
+            Click <strong>Run Test</strong> to execute this GET request and view the live JSON response on the right.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pg-pane-body" id="left-raw-pane" style="display:none">
+      <div class="pg-field">
+        <label>Request Body JSON <span class="hint">editable for POST requests</span></label>
+        <textarea id="raw-json-input" class="pg-raw-editor"></textarea>
+      </div>
+      <div id="raw-json-err" style="color:var(--red);font-size:12.5px;margin-top:8px;display:none"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Formatted Response -->
+  <div class="pg-pane">
+    <div class="pg-pane-head">
+      <div class="pg-tabs">
+        <div class="pg-tab active" data-rtab="json" onclick="switchRightTab('json')">JSON</div>
+        <div class="pg-tab" data-rtab="data" onclick="switchRightTab('data')">Data / Elements <span class="badge-count" id="cnt-data" style="display:none">0</span></div>
+        <div class="pg-tab" data-rtab="text" onclick="switchRightTab('text')">Text</div>
+        <div class="pg-tab" data-rtab="html" onclick="switchRightTab('html')">HTML</div>
+        <div class="pg-tab" data-rtab="shot" onclick="switchRightTab('shot')">Screenshot</div>
+        <div class="pg-tab" data-rtab="extra" onclick="switchRightTab('extra')">Cookies / XHR</div>
+        <div class="pg-tab" data-rtab="curl" onclick="switchRightTab('curl')">cURL</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-ghost btn-sm" id="copy-resp-btn" onclick="copyResponse()" style="display:none">📋 Copy</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="dl-resp-btn" onclick="downloadResponse()" style="display:none">⬇ JSON</button>
+      </div>
+    </div>
+
+    <div class="pg-resp-meta" id="resp-meta" style="display:none"></div>
+
+    <div class="pg-pane-body no-pad" id="resp-body">
+      <div class="pg-empty" id="resp-empty">
+        <div class="icon">🚀</div>
+        <h3>Ready to run</h3>
+        <p>Configure your request on the left and click <strong>Run Test</strong>. The formatted API response will appear here.</p>
+      </div>
+
+      <div class="pg-loading" id="resp-loading" style="display:none">
+        <div class="pg-spinner"></div>
+        <div style="font-weight:600;color:var(--text)">Executing request against Skiptcha API...</div>
+        <div style="font-size:13px;color:var(--text3);margin-top:4px">Browser levels (Chrome / Firefox) may take several seconds.</div>
+        <div class="pg-timer" id="live-timer">0.0s</div>
+      </div>
+
+      <div id="rtab-json" class="rtab-panel" style="display:none">
+        <pre class="pg-json-pre" id="json-output"></pre>
+      </div>
+      <div id="rtab-data" class="rtab-panel" style="display:none"></div>
+      <div id="rtab-text" class="rtab-panel" style="display:none"></div>
+      <div id="rtab-html" class="rtab-panel" style="display:none"></div>
+      <div id="rtab-shot" class="rtab-panel" style="display:none"></div>
+      <div id="rtab-extra" class="rtab-panel" style="display:none"></div>
+      <div id="rtab-curl" class="rtab-panel" style="display:none">
+        <pre class="pg-json-pre" id="curl-output"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="pg-history" id="history-bar" style="display:none">
+  <span style="font-size:12px;color:var(--text3)">Recent runs:</span>
+</div>
+
+<script>
+const API_BASE = {{ api_base | tojson }};
+const INITIAL_ENDPOINT = {{ initial_endpoint | tojson }};
+
+let leftMode = "form";
+let rightTab = "json";
+let lastResult = null;
+let abortCtrl = null;
+let timerInterval = null;
+const runHistory = [];
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function syntaxHighlightJson(obj) {
+  const json = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+  const escaped = escapeHtml(json);
+  return escaped.replace(
+    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+    (match) => {
+      let cls = "j-num";
+      if (/^"/.test(match)) {
+        cls = /:$/.test(match) ? "j-key" : "j-str";
+      } else if (/true|false/.test(match)) {
+        cls = "j-bool";
+      } else if (/null/.test(match)) {
+        cls = "j-null";
+      }
+      return `<span class="${cls}">${match}</span>`;
+    }
+  );
+}
+
+function getEndpointParts() {
+  const val = document.getElementById("ep-select").value;
+  const idx = val.indexOf(":");
+  return { method: val.slice(0, idx), path: val.slice(idx + 1) };
+}
+
+function toggleTokenInput(btn) {
+  const inp = document.getElementById("f-token");
+  if (inp.type === "password") {
+    inp.type = "text";
+    btn.textContent = "🙈";
+  } else {
+    inp.type = "password";
+    btn.textContent = "👁️";
+  }
+}
+
+function switchLeftTab(tab) {
+  leftMode = tab;
+  document.querySelectorAll("[data-ltab]").forEach(el => el.classList.toggle("active", el.dataset.ltab === tab));
+  document.getElementById("left-form-pane").style.display = tab === "form" ? "block" : "none";
+  document.getElementById("left-raw-pane").style.display = tab === "raw" ? "block" : "none";
+  if (tab === "raw") syncRawFromForm();
+}
+
+function switchRightTab(tab) {
+  rightTab = tab;
+  document.querySelectorAll("[data-rtab]").forEach(el => el.classList.toggle("active", el.dataset.rtab === tab));
+  document.querySelectorAll(".rtab-panel").forEach(p => p.style.display = "none");
+  if (tab === "curl") {
+    updateCurlPreview();
+    document.getElementById("rtab-curl").style.display = "block";
+    document.getElementById("resp-empty").style.display = "none";
+    return;
+  }
+  if (!lastResult) {
+    document.getElementById("resp-empty").style.display = "block";
+    return;
+  }
+  document.getElementById("resp-empty").style.display = "none";
+  const target = document.getElementById("rtab-" + tab);
+  if (target) target.style.display = "block";
+}
+
+function parseCookiesInput(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try { return JSON.parse(trimmed); } catch (_) { return trimmed; }
+  }
+  return trimmed;
+}
+
+function buildPayloadFromForm() {
+  const { method, path } = getEndpointParts();
+  if (path === "/health" || path === "/v1/levels") {
+    return {};
+  }
+  if (path === "/v1/html2json") {
+    const body = {
+      keep_attrs: document.getElementById("h-keep-attrs").checked,
+      clean_escapes: document.getElementById("h-clean-esc").checked,
+    };
+    const b64 = document.getElementById("h-b64").value.trim();
+    const html = document.getElementById("h-html").value;
+    const sel = document.getElementById("h-selector").value.trim();
+    if (b64) body.html_b64 = b64;
+    else if (html.trim()) body.html = html;
+    if (sel) body.selector = sel;
+    return body;
+  }
+
+  const body = {
+    url: document.getElementById("f-url").value.trim(),
+  };
+  if (path === "/v1/scrape") {
+    const lvl = document.getElementById("f-level").value;
+    if (lvl) body.level = parseInt(lvl, 10);
+    if (document.getElementById("f-escalate").checked) body.escalate = true;
+  }
+  const sel = document.getElementById("f-selector").value.trim();
+  if (sel) body.selector = sel;
+  if (document.getElementById("f-html2json").checked) body.html2json = true;
+  if (document.getElementById("f-text").checked) body.text = true;
+  if (!document.getElementById("f-keep-attrs").checked) body.keep_attrs = false;
+
+  const waitSel = document.getElementById("f-wait-sel").value.trim();
+  const waitTxt = document.getElementById("f-wait-txt").value.trim();
+  if (waitSel) body.wait_selector = waitSel;
+  if (waitTxt) body.wait_text = waitTxt;
+
+  const sleepVal = parseFloat(document.getElementById("f-sleep").value);
+  if (!isNaN(sleepVal) && sleepVal > 0) body.sleep = sleepVal;
+
+  if (document.getElementById("f-scroll").checked) {
+    body.scroll = true;
+    const maxS = parseInt(document.getElementById("f-max-scrolls").value, 10);
+    if (!isNaN(maxS) && maxS !== 30) body.max_scrolls = maxS;
+  }
+
+  const timeoutVal = parseInt(document.getElementById("f-timeout").value, 10);
+  if (!isNaN(timeoutVal)) body.timeout = timeoutVal;
+
+  const retriesVal = parseInt(document.getElementById("f-retries").value, 10);
+  if (!isNaN(retriesVal) && retriesVal !== 2) body.retries = retriesVal;
+
+  if (document.getElementById("f-screenshot").checked) body.screenshot = true;
+  if (document.getElementById("f-cookies-ret").checked) body.return_cookies = true;
+  if (document.getElementById("f-xhr").checked) body.capture_xhr = true;
+
+  const cookiesRaw = document.getElementById("f-cookies").value;
+  const parsedCookies = parseCookiesInput(cookiesRaw);
+  if (parsedCookies !== null) {
+    body.cookies = method === "GET" && typeof parsedCookies !== "string"
+      ? JSON.stringify(parsedCookies)
+      : parsedCookies;
+  }
+
+  const proxy = document.getElementById("f-proxy").value.trim();
+  if (proxy) body.proxy = proxy;
+
+  return body;
+}
+
+function getEffectiveRequest() {
+  const { method, path } = getEndpointParts();
+  const token = document.getElementById("f-token").value.trim();
+  if (leftMode === "raw" && method === "POST") {
+    const rawText = document.getElementById("raw-json-input").value;
+    const parsed = JSON.parse(rawText || "{}");
+    return { method, path, token, payload: parsed, params: {} };
+  }
+  const data = buildPayloadFromForm();
+  return {
+    method,
+    path,
+    token,
+    payload: method === "POST" ? data : null,
+    params: method === "GET" ? data : {},
+  };
+}
+
+function syncRawFromForm() {
+  const { method, path } = getEndpointParts();
+  const data = buildPayloadFromForm();
+  document.getElementById("raw-json-input").value = JSON.stringify(data, null, 2);
+  document.getElementById("raw-json-err").style.display = "none";
+
+  const preview = document.getElementById("live-url-preview");
+  let qs = "";
+  if (method === "GET" && Object.keys(data).length > 0) {
+    const sp = new URLSearchParams();
+    Object.entries(data).forEach(([k, v]) => sp.set(k, String(v)));
+    qs = "?" + sp.toString();
+  }
+  preview.innerHTML = `<strong>${escapeHtml(API_BASE)}</strong>${escapeHtml(path)}${escapeHtml(qs)}`;
+  if (rightTab === "curl") updateCurlPreview();
+}
+
+function updateCurlPreview() {
+  try {
+    const req = getEffectiveRequest();
+    let cmd = `curl -X ${req.method} "${API_BASE}${req.path}`;
+    if (req.method === "GET" && Object.keys(req.params).length > 0) {
+      const sp = new URLSearchParams();
+      Object.entries(req.params).forEach(([k, v]) => sp.set(k, String(v)));
+      cmd += `?${sp.toString()}`;
+    }
+    cmd += `"`;
+    if (req.path !== "/health" && req.token) {
+      cmd += ` \\\n  -H "Authorization: Bearer ${req.token}"`;
+    }
+    if (req.method === "POST") {
+      cmd += ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(req.payload, null, 2)}'`;
+    }
+    document.getElementById("curl-output").textContent = cmd;
+  } catch (e) {
+    document.getElementById("curl-output").textContent = "Invalid JSON in Raw JSON editor: " + e.message;
+  }
+}
+
+function onEndpointChange() {
+  const { method, path } = getEndpointParts();
+  const isScrapeOrDetect = path === "/v1/scrape" || path === "/v1/detect";
+  const isH2J = path === "/v1/html2json";
+  const isNoBody = path === "/health" || path === "/v1/levels";
+
+  document.getElementById("scrape-fields").style.display = isScrapeOrDetect ? "block" : "none";
+  document.getElementById("h2j-fields").style.display = isH2J ? "block" : "none";
+  document.getElementById("nobody-fields").style.display = isNoBody ? "block" : "none";
+
+  document.getElementById("level-row").style.display = path === "/v1/detect" ? "grid" : "grid";
+  document.getElementById("f-level").closest(".pg-field").style.display = path === "/v1/scrape" ? "block" : "none";
+  document.getElementById("escalate-wrap").style.display = path === "/v1/scrape" ? "flex" : "none";
+
+  syncRawFromForm();
+}
+
+function applyPreset(name) {
+  switchLeftTab("form");
+  if (name === "quotes") {
+    document.getElementById("ep-select").value = "POST:/v1/scrape";
+    document.getElementById("f-url").value = "https://quotes.toscrape.com/";
+    document.getElementById("f-level").value = "1";
+    document.getElementById("f-selector").value = ".quote";
+    document.getElementById("f-html2json").checked = true;
+    document.getElementById("f-text").checked = true;
+    document.getElementById("f-screenshot").checked = false;
+    document.getElementById("f-scroll").checked = false;
+    document.getElementById("f-escalate").checked = false;
+  } else if (name === "detect_js") {
+    document.getElementById("ep-select").value = "POST:/v1/detect";
+    document.getElementById("f-url").value = "https://quotes.toscrape.com/js/";
+    document.getElementById("f-selector").value = ".quote";
+    document.getElementById("f-html2json").checked = true;
+    document.getElementById("f-text").checked = true;
+    document.getElementById("f-screenshot").checked = false;
+  } else if (name === "screenshot") {
+    document.getElementById("ep-select").value = "POST:/v1/scrape";
+    document.getElementById("f-url").value = "https://example.com";
+    document.getElementById("f-level").value = "2";
+    document.getElementById("f-selector").value = "";
+    document.getElementById("f-html2json").checked = false;
+    document.getElementById("f-text").checked = true;
+    document.getElementById("f-screenshot").checked = true;
+  } else if (name === "html2json") {
+    document.getElementById("ep-select").value = "POST:/v1/html2json";
+  }
+  onEndpointChange();
+}
+
+function resetForm() {
+  applyPreset("quotes");
+}
+
+function setRunningState(running) {
+  const runBtn = document.getElementById("run-btn");
+  const stopBtn = document.getElementById("stop-btn");
+  runBtn.disabled = running;
+  stopBtn.classList.toggle("visible", running);
+
+  if (running) {
+    document.getElementById("resp-empty").style.display = "none";
+    document.querySelectorAll(".rtab-panel").forEach(p => p.style.display = "none");
+    document.getElementById("resp-meta").style.display = "none";
+    document.getElementById("resp-loading").style.display = "block";
+    const start = performance.now();
+    document.getElementById("live-timer").textContent = "0.0s";
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      document.getElementById("live-timer").textContent = ((performance.now() - start) / 1000).toFixed(1) + "s";
+    }, 100);
+  } else {
+    clearInterval(timerInterval);
+    document.getElementById("resp-loading").style.display = "none";
+  }
+}
+
+async function runRequest() {
+  let req;
+  try {
+    req = getEffectiveRequest();
+    document.getElementById("raw-json-err").style.display = "none";
+  } catch (e) {
+    const errEl = document.getElementById("raw-json-err");
+    errEl.textContent = "Invalid JSON: " + e.message;
+    errEl.style.display = "block";
+    return;
+  }
+
+  abortCtrl = new AbortController();
+  setRunningState(true);
+
+  try {
+    const res = await fetch("/playground/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+      signal: abortCtrl.signal,
+    });
+    if (res.redirected && res.url.includes("/login")) {
+      window.location.href = res.url;
+      return;
+    }
+    const result = await res.json();
+    lastResult = result;
+    renderResponse(result);
+    pushHistory(req, result);
+  } catch (err) {
+    if (err.name === "AbortError") {
+      lastResult = {
+        status_code: 499,
+        client_elapsed_ms: 0,
+        data: { success: false, error: { code: "cancelled", message: "Request was cancelled in browser." } },
+      };
+    } else {
+      lastResult = {
+        status_code: 500,
+        client_elapsed_ms: 0,
+        data: { success: false, error: { code: "network_error", message: String(err) } },
+      };
+    }
+    renderResponse(lastResult);
+  } finally {
+    setRunningState(false);
+    abortCtrl = null;
+  }
+}
+
+function abortRequest() {
+  if (abortCtrl) abortCtrl.abort();
+}
+
+function renderResponse(result) {
+  const status = result.status_code || 0;
+  const ok = status >= 200 && status < 300 && !(result.data && result.data.success === false);
+  const body = result.data || {};
+
+  // Meta bar
+  const metaEl = document.getElementById("resp-meta");
+  const pills = [];
+  pills.push(`<span class="pg-pill ${ok ? "ok" : "err"}">HTTP ${escapeHtml(status)}</span>`);
+  if (body.elapsed_ms !== undefined && body.elapsed_ms !== null) {
+    pills.push(`<span class="pg-pill info">API ${escapeHtml(body.elapsed_ms)} ms</span>`);
+  }
+  if (result.client_elapsed_ms !== undefined) {
+    pills.push(`<span class="pg-pill">Total ${escapeHtml(result.client_elapsed_ms)} ms</span>`);
+  }
+  if (body.level !== undefined && body.level !== null) {
+    pills.push(`<span class="pg-pill">Level ${escapeHtml(body.level)}${body.level_name ? " (" + escapeHtml(body.level_name) + ")" : ""}</span>`);
+  }
+  if (body.status_code) {
+    pills.push(`<span class="pg-pill">Target HTTP ${escapeHtml(body.status_code)}</span>`);
+  }
+  if (body.matches !== undefined && body.matches !== null) {
+    pills.push(`<span class="pg-pill info">${escapeHtml(body.matches)} matches</span>`);
+  }
+  metaEl.innerHTML = pills.join("");
+  metaEl.style.display = "flex";
+
+  document.getElementById("copy-resp-btn").style.display = "inline-flex";
+  document.getElementById("dl-resp-btn").style.display = "inline-flex";
+
+  // 1. JSON Tab
+  document.getElementById("json-output").innerHTML = syntaxHighlightJson(body);
+
+  // 2. Data / Elements Tab
+  const dataEl = document.getElementById("rtab-data");
+  const cntBadge = document.getElementById("cnt-data");
+  dataEl.innerHTML = "";
+  if (body.data !== undefined && body.data !== null) {
+    const items = Array.isArray(body.data) ? body.data : [body.data];
+    cntBadge.textContent = items.length;
+    cntBadge.style.display = "inline";
+    const pre = document.createElement("pre");
+    pre.className = "pg-json-pre";
+    pre.innerHTML = syntaxHighlightJson(body.data);
+    dataEl.appendChild(pre);
+  } else if (Array.isArray(body.elements) && body.elements.length > 0) {
+    cntBadge.textContent = body.elements.length;
+    cntBadge.style.display = "inline";
+    const list = document.createElement("div");
+    list.className = "pg-elements-list";
+    body.elements.forEach((elHtml, idx) => {
+      const card = document.createElement("div");
+      card.className = "pg-elem-card";
+      const head = document.createElement("div");
+      head.className = "pg-elem-head";
+      head.textContent = `Element #${idx + 1}`;
+      const pre = document.createElement("pre");
+      pre.className = "pg-elem-body";
+      pre.textContent = elHtml;
+      card.appendChild(head);
+      card.appendChild(pre);
+      list.appendChild(card);
+    });
+    dataEl.appendChild(list);
+  } else {
+    cntBadge.style.display = "none";
+    dataEl.innerHTML = `<div class="pg-empty"><p>No structured <code>data</code> or <code>elements</code> in this response. Enable <code>html2json</code> or pass a <code>selector</code>.</p></div>`;
+  }
+
+  // 3. Text Tab
+  const textEl = document.getElementById("rtab-text");
+  if (body.text) {
+    textEl.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "pg-text-box";
+    box.textContent = body.text;
+    textEl.appendChild(box);
+  } else {
+    textEl.innerHTML = `<div class="pg-empty"><p>No <code>text</code> field returned. Check the <code>text</code> option to extract visible text.</p></div>`;
+  }
+
+  // 4. HTML Tab
+  const htmlEl = document.getElementById("rtab-html");
+  const rawHtml = body.html || (Array.isArray(body.elements) ? body.elements.join("\n\n") : "");
+  if (rawHtml) {
+    htmlEl.innerHTML = "";
+    const pre = document.createElement("pre");
+    pre.className = "pg-json-pre";
+    pre.textContent = rawHtml;
+    htmlEl.appendChild(pre);
+  } else {
+    htmlEl.innerHTML = `<div class="pg-empty"><p>No raw HTML returned (when <code>html2json</code> is enabled, parsed output is in the Data tab).</p></div>`;
+  }
+
+  // 5. Screenshot Tab
+  const shotEl = document.getElementById("rtab-shot");
+  if (body.screenshot) {
+    shotEl.innerHTML = `<div class="pg-shot-wrap"><img alt="Page screenshot" src="data:image/png;base64,${escapeHtml(body.screenshot)}"/></div>`;
+  } else {
+    shotEl.innerHTML = `<div class="pg-empty"><p>No screenshot captured. Check <code>screenshot</code> with Level 2 or 3.</p></div>`;
+  }
+
+  // 6. Cookies / XHR Tab
+  const extraEl = document.getElementById("rtab-extra");
+  if (body.cookies || body.xhr) {
+    const extraObj = {};
+    if (body.cookies) extraObj.cookies = body.cookies;
+    if (body.xhr) extraObj.xhr = body.xhr;
+    extraEl.innerHTML = `<pre class="pg-json-pre">${syntaxHighlightJson(extraObj)}</pre>`;
+  } else {
+    extraEl.innerHTML = `<div class="pg-empty"><p>No cookies or XHR captures returned. Enable <code>return_cookies</code> or <code>capture_xhr</code>.</p></div>`;
+  }
+
+  updateCurlPreview();
+  switchRightTab(rightTab === "curl" ? "json" : rightTab);
+}
+
+function pushHistory(req, result) {
+  runHistory.unshift({ req, result, at: new Date().toLocaleTimeString() });
+  if (runHistory.length > 6) runHistory.pop();
+  const bar = document.getElementById("history-bar");
+  bar.style.display = "flex";
+  bar.innerHTML = `<span style="font-size:12px;color:var(--text3)">Recent runs:</span>`;
+  runHistory.forEach((item, idx) => {
+    const ok = item.result.status_code >= 200 && item.result.status_code < 300 && !(item.result.data && item.result.data.success === false);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "pg-hist-chip";
+    chip.innerHTML = `<span class="pg-hist-dot ${ok ? "ok" : "err"}"></span>${escapeHtml(item.req.method)} ${escapeHtml(item.req.path)} · ${escapeHtml(item.result.status_code)} (${escapeHtml(item.at)})`;
+    chip.onclick = () => {
+      lastResult = item.result;
+      renderResponse(item.result);
+    };
+    bar.appendChild(chip);
+  });
+}
+
+function copyResponse() {
+  if (!lastResult) return;
+  const btn = document.getElementById("copy-resp-btn");
+  navigator.clipboard.writeText(JSON.stringify(lastResult.data, null, 2)).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = "✅ Copied";
+    btn.classList.add("copy-ok");
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove("copy-ok"); }, 1500);
+  });
+}
+
+function downloadResponse() {
+  if (!lastResult) return;
+  const blob = new Blob([JSON.stringify(lastResult.data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "skiptcha-response.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Initialize from query parameter (?endpoint=/v1/detect etc.)
+(function init() {
+  const map = {
+    "/health": "GET:/health",
+    "/v1/levels": "GET:/v1/levels",
+    "/v1/detect": "POST:/v1/detect",
+    "/v1/scrape": "POST:/v1/scrape",
+    "/v1/html2json": "POST:/v1/html2json",
+  };
+  if (map[INITIAL_ENDPOINT]) {
+    document.getElementById("ep-select").value = map[INITIAL_ENDPOINT];
+  }
+  onEndpointChange();
+})();
+</script>
+{% endblock %}
+

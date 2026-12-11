@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>{% block title %}Skiptcha Docs{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;--bg4:#21262d;
   --border:#30363d;--border2:#3d444e;
-  --text:#e6edf3;--text2:#8b949e;--text3:#6e7681;
+  --text:#f0f6fc;--text2:#9da7b3;--text3:#768390;
   --accent:#58a6ff;--accent2:#1f6feb;--accent-glow:rgba(88,166,255,.15);
   --green:#3fb950;--green-bg:rgba(63,185,80,.12);
   --purple:#bc8cff;--purple-bg:rgba(188,140,255,.1);
@@ -18,11 +19,15 @@
   --red:#ff7b72;--red-bg:rgba(255,123,114,.1);
   --yellow:#e3b341;
   --radius:8px;--radius-lg:12px;
-  --font:'Inter',system-ui,sans-serif;
+  --font:'Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  --heading:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;min-height:100vh}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15.5px;line-height:1.68;font-feature-settings:"cv02","cv03","cv04","cv11";min-height:100vh}
+code{font-family:var(--mono);font-size:.87em;background:var(--bg3);color:#93c5fd;padding:2px 6px;border-radius:5px;border:1px solid var(--border)}
+pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:none}
 ::selection{background:var(--accent2);color:#fff}
 ::-webkit-scrollbar{width:6px;height:6px}
@@ -30,32 +35,39 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:none}
 ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 
 .layout{display:flex;min-height:100vh}
-nav{width:260px;min-width:260px;background:var(--bg2);border-right:1px solid var(--border);
-    position:sticky;top:0;height:100vh;overflow-y:auto;padding:0 0 32px 0;flex-shrink:0}
+nav{width:268px;min-width:268px;background:var(--bg2);border-right:1px solid var(--border);
+    position:sticky;top:0;height:100vh;overflow-y:auto;padding:0 0 24px 0;flex-shrink:0;
+    display:flex;flex-direction:column}
 main{flex:1;min-width:0;padding:40px 48px 80px 48px;max-width:960px}
+main.main-wide{max-width:none;padding:28px 32px 48px 32px}
 
 .nav-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);margin-bottom:12px}
-.nav-logo .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:var(--text)}
+.nav-logo .logo{display:flex;align-items:center;gap:10px;font-family:var(--heading);font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
 .nav-logo .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--purple));
   border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
-.nav-logo .tagline{font-size:11.5px;color:var(--text3);margin-top:4px}
+.nav-logo .tagline{font-size:12px;color:var(--text3);margin-top:4px}
 .nav-section{padding:0 12px;margin-bottom:4px}
-.nav-section-title{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+.nav-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
   color:var(--text3);padding:12px 8px 6px}
 .nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;
-  color:var(--text2);font-size:13px;cursor:pointer;transition:.15s;text-decoration:none}
+  color:var(--text2);font-size:13.5px;font-weight:500;cursor:pointer;transition:.15s;text-decoration:none}
 .nav-item:hover{background:var(--bg3);color:var(--text)}
-.nav-item.active{background:var(--accent-glow);color:var(--accent);font-weight:500}
+.nav-item.active{background:var(--accent-glow);color:var(--accent);font-weight:600}
+.nav-footer{margin-top:auto;padding:16px 14px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.nav-user{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg3);border:1px solid var(--border)}
+.nav-user-email{font-size:12.5px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-logout{font-size:12px;font-weight:600;color:var(--red);padding:4px 8px;border-radius:5px;background:var(--red-bg);white-space:nowrap}
+.nav-logout:hover{filter:brightness(1.15)}
 .nav-method{font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;min-width:36px;
   text-align:center;font-family:var(--mono)}
 .GET{background:rgba(63,185,80,.18);color:var(--green)}
 .POST{background:rgba(88,166,255,.18);color:var(--accent)}
 
-.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;
+.section-label{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;
   color:var(--accent);margin-bottom:12px}
-h1{font-size:36px;font-weight:700;line-height:1.2;margin-bottom:16px;color:var(--text)}
-h2{font-size:24px;font-weight:600;color:var(--text);margin-bottom:12px}
-h3{font-size:17px;font-weight:600;color:var(--text);margin-bottom:10px}
+h1{font-family:var(--heading);font-size:38px;font-weight:700;letter-spacing:-.025em;line-height:1.18;margin-bottom:16px;color:var(--text)}
+h2{font-family:var(--heading);font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--text);margin-bottom:12px}
+h3{font-family:var(--heading);font-size:17.5px;font-weight:600;letter-spacing:-.01em;color:var(--text);margin-bottom:10px}
 p{color:var(--text2);margin-bottom:14px}
 
 .token-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
@@ -116,8 +128,8 @@ p{color:var(--text2);margin-bottom:14px}
 .code-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .code-panel{display:none;position:relative}
 .code-panel.active{display:block}
-.code-panel pre{padding:20px 24px;overflow-x:auto;font-family:var(--mono);font-size:13px;
-  line-height:1.65;color:var(--text);margin:0}
+.code-panel pre{padding:20px 24px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;
+  line-height:1.7;color:var(--text);margin:0}
 .code-copy{position:absolute;top:10px;right:12px}
 
 .kw{color:#ff7b72}.fn{color:#d2a8ff}.st{color:#a5d6ff}.cm{color:#6e7681;font-style:italic}
@@ -155,6 +167,11 @@ p{color:var(--text2);margin-bottom:14px}
   </div>
 
   <div class="nav-section">
+    <div class="nav-section-title">Console</div>
+    <a href="/playground" class="nav-item {% if active == 'playground' %}active{% endif %}">🧪 API Playground</a>
+  </div>
+
+  <div class="nav-section">
     <div class="nav-section-title">Overview</div>
     <a href="/" class="nav-item {% if active == 'home' %}active{% endif %}">🏠 Overview</a>
     <a href="/auth" class="nav-item {% if active == 'auth' %}active{% endif %}">🔑 Authentication</a>
@@ -186,15 +203,25 @@ p{color:var(--text2);margin-bottom:14px}
     <a href="/errors" class="nav-item {% if active == 'errors' %}active{% endif %}">⚠️ Error Codes</a>
     <a href="/tips" class="nav-item {% if active == 'tips' %}active{% endif %}">💡 Best Practices</a>
   </div>
+
+  {% if current_user %}
+  <div class="nav-footer">
+    <div class="nav-user">
+      <span class="nav-user-email" title="{{ current_user }}">👤 {{ current_user }}</span>
+      <a href="/logout" class="nav-logout">Logout</a>
+    </div>
+  </div>
+  {% endif %}
 </nav>
 
 <!-- MAIN CONTENT -->
-<main>
+<main class="{% block main_class %}{% endblock %}">
+  {% block token_card %}
   <!-- Global Token Box with Eye Toggle -->
   <div class="token-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:12px;flex-wrap:wrap">
       <h3>Your API Token</h3>
-      <span style="font-size:12px;color:var(--text3)">Self-hosted / Private Key</span>
+      <span style="font-size:12px;color:var(--text3)">Base URL: <code>{{ api_base }}</code></span>
     </div>
     <p>Include this token with your scraping requests via header or query parameter.</p>
     <div class="token-row">
@@ -203,6 +230,7 @@ p{color:var(--text2);margin-bottom:14px}
       <button class="btn btn-ghost" onclick="copyToken()">📋 Copy</button>
     </div>
   </div>
+  {% endblock %}
 
   {% block content %}{% endblock %}
 </main>

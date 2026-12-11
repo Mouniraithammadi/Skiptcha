@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Skiptcha — Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;--bg4:#21262d;
+  --border:#30363d;--border2:#3d444e;
+  --text:#f0f6fc;--text2:#9da7b3;--text3:#768390;
+  --accent:#58a6ff;--accent2:#1f6feb;--accent-glow:rgba(88,166,255,.16);
+  --purple:#bc8cff;--red:#ff7b72;--red-bg:rgba(255,123,114,.12);
+  --radius:8px;--radius-lg:14px;
+  --font:'Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  --heading:'Plus Jakarta Sans','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{
+  background:radial-gradient(circle at 20% 20%, rgba(88,166,255,.08), transparent 45%),
+             radial-gradient(circle at 80% 80%, rgba(188,140,255,.07), transparent 45%),
+             var(--bg);
+  color:var(--text);font-family:var(--font);font-size:15.5px;line-height:1.65;
+  font-feature-settings:"cv02","cv03","cv04","cv11";
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.login-shell{width:100%;max-width:420px}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:28px}
+.brand-icon{
+  width:42px;height:42px;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  box-shadow:0 8px 24px rgba(88,166,255,.22);
+}
+.brand-text{font-family:var(--heading);font-size:24px;font-weight:700;letter-spacing:-.025em;color:var(--text)}
+.brand-sub{font-size:12px;color:var(--text3);letter-spacing:.02em}
+
+.login-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:32px 28px;box-shadow:0 20px 48px rgba(0,0,0,.4);
+}
+.login-title{font-family:var(--heading);font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.login-subtitle{font-size:14px;color:var(--text2);margin-bottom:24px}
+
+.error-banner{
+  background:var(--red-bg);border:1px solid rgba(255,123,114,.35);color:var(--red);
+  border-radius:var(--radius);padding:11px 14px;font-size:13.5px;margin-bottom:18px;
+  display:flex;align-items:center;gap:8px;
+}
+
+.field{margin-bottom:18px}
+label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:7px;letter-spacing:.01em}
+.input-wrap{position:relative}
+input[type="email"],input[type="password"],input[type="text"]{
+  width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);
+  padding:11px 14px;color:var(--text);font-family:var(--font);font-size:14.5px;
+  outline:none;transition:border-color .15s,box-shadow .15s;
+}
+input[type="password"].has-toggle,input[type="text"].has-toggle{padding-right:44px}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+input::placeholder{color:var(--text3)}
+
+.pw-toggle{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:4px 6px;
+  border-radius:4px;
+}
+.pw-toggle:hover{color:var(--text);background:var(--bg3)}
+
+.btn-submit{
+  width:100%;margin-top:6px;padding:12px 16px;border:none;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--accent2),#388bfd);color:#fff;
+  font-family:var(--font);font-size:14.5px;font-weight:600;letter-spacing:.01em;
+  cursor:pointer;transition:transform .12s,filter .15s;
+}
+.btn-submit:hover{filter:brightness(1.08)}
+.btn-submit:active{transform:translateY(1px)}
+
+.login-footer{
+  margin-top:20px;text-align:center;font-size:12.5px;color:var(--text3);
+}
+.login-footer code{
+  font-family:var(--mono);font-size:12px;color:var(--text2);
+  background:var(--bg2);border:1px solid var(--border);padding:2px 7px;border-radius:5px;
+}
+</style>
+</head>
+<body>
+<div class="login-shell">
+  <div class="brand">
+    <div class="brand-icon">⚡</div>
+    <div>
+      <div class="brand-text">Skiptcha</div>
+      <div class="brand-sub">Cloud Computing API Portal</div>
+    </div>
+  </div>
+
+  <div class="login-card">
+    <h1 class="login-title">Sign in to continue</h1>
+    <p class="login-subtitle">Access API documentation, tokens, and endpoint guides.</p>
+
+    {% if error %}
+    <div class="error-banner" role="alert">
+      <span>⚠️</span>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
+      {% if next_url %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      {% endif %}
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" value="{{ email }}" placeholder="you@example.com" required autofocus autocomplete="email"/>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input id="password" name="password" type="password" class="has-toggle" placeholder="Enter your password" required autocomplete="current-password"/>
+          <button type="button" class="pw-toggle" onclick="togglePassword()" aria-label="Show or hide password" title="Show / Hide password">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Sign In</button>
+    </form>
+  </div>
+
+  <div class="login-footer">
+    API Endpoint: <code>{{ api_base }}</code>
+  </div>
+</div>
+
+<script>
+function togglePassword() {
+  const input = document.getElementById("password");
+  const btn = event.currentTarget;
+  if (input.type === "password") {
+    input.type = "text";
+    btn.textContent = "🙈";
+  } else {
+    input.type = "password";
+    btn.textContent = "👁️";
+  }
+}
+</script>
+</body>
+</html>
+
