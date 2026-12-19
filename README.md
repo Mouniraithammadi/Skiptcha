@@ -2,117 +2,217 @@
 
 *Skip the blocks. Get clean JSON.*
 
-A developer platform and anti-bot bypass API for reliable web page fetching and structured HTML-to-JSON extraction, deployed across a two-machine public/private cloud architecture.
+**Skiptcha** is a self-hosted web scraping and HTML-to-JSON extraction platform built to turn messy, modern web pages into clean, structured, **ML-ready data** — deployed across a two-tier public/private cloud architecture on AWS EC2.
+
+Built by **Mounir**, **Aymane**, **Abderrahman**, and **Charaf Eddine**.
 
 ---
 
 ## 1. Problem Statement & Solution
 
 ### The Problem
-Modern websites increasingly deploy anti-bot defenses—such as TLS/HTTP2 fingerprinting, JavaScript challenges, headless browser detection, Cloudflare Turnstile, DataDome, PerimeterX, Akamai, and Kasada. Standard HTTP clients (`curl`, `requests`) get blocked immediately, while spinning up full headless browsers for every single URL is slow, memory-heavy, and expensive. Additionally, raw HTML responses require brittle, repetitive scraping logic to turn DOM trees into usable data.
+When building datasets for **ML training, fine-tuning, NLP, or RAG pipelines**, raw web collection quickly hits three walls:
+1. **Modern defenses & JS-heavy sites:** Standard HTTP clients (`curl`, `requests`) get blocked by TLS/HTTP2 fingerprinting or return empty JavaScript shells.
+2. **Compute waste:** Running full headless browsers for every single URL is slow, RAM-heavy, and expensive.
+3. **Noisy HTML:** Raw DOM responses require repetitive, brittle cleanup before they can be fed into downstream data or AI pipelines.
 
 ### Our Solution
-**Skiptcha** solves both problems through a unified scraping and extraction platform:
-- **4-Tier Escalating Fetch Engine (`smartScraper.py`):** Starts with fast Chrome TLS/HTTP2 impersonation (`curl_cffi`) and escalates only when needed to stealth Chrome (`patchright`), anti-detect Firefox (`camoufox`), or managed unblocker fallback (ZenRows).
-- **Auto-Detection (`/v1/detect`):** Automatically probes a target URL to find the cheapest, fastest working tier without wasting browser resources.
-- **HTML-to-JSON Parser (`htmlJson.py`):** Filters content with CSS selectors and converts HTML markup directly into clean, predictable JSON structures (`/v1/scrape` and `/v1/html2json`).
-- **Interactive Portal (`front_app.py`):** A Flask-based documentation site and API playground for testing endpoints and generating cURL commands.
+**Skiptcha** unifies reliable page fetching and structured data extraction into one API platform:
+- **4-Tier Escalating Fetch Engine (`smartScraper.py`):** Starts fast with Chrome TLS/HTTP2 impersonation (`curl_cffi`) and escalates only when needed to stealth Chrome (`patchright`), anti-detect Firefox (`camoufox`), or a managed unblocker fallback (ZenRows).
+- **Auto-Detection (`/v1/detect`):** Probes a target URL once to find the cheapest, fastest working tier without wasting browser resources on static pages.
+- **Clean HTML → JSON & Text (`htmlJson.py`):** Filters DOM trees with CSS selectors (`soupsieve`), strips boilerplate tags (`script`, `style`, `noscript`, `template`), and returns predictable JSON structures and clean text (`/v1/scrape`, `/v1/html2json`).
+- **Visual & XHR Debugging:** Captures full-page screenshots, cookies, and background XHR traffic for modern SPAs and infinite-scroll pages.
+- **Interactive Portal & Playground (`front_app.py`):** A dark-mode Flask documentation site and live API playground to test endpoints, inspect formatted responses, and generate cURL / Python / JavaScript snippets.
 
 ---
 
-## 2. Deployment Model & Service Model
+## 2. Project Architecture
+
+### A. 4-Tier Escalating Data Pipeline
+
+```mermaid
+flowchart LR
+    Req["POST /v1/scrape or /v1/detect"] --> L1["Tier 1: curl_cffi (Fast TLS/HTTP2 Impersonation)"]
+    L1 -->|"Success"| Parse
+    L1 -->|"Needs JS / Blocked"| L2["Tier 2: Patchright (Stealth Chrome)"]
+    L2 -->|"Success"| Parse
+    L2 -->|"Challenge / Loop"| L3["Tier 3: Camoufox (Anti-Detect Firefox)"]
+    L3 -->|"Success"| Parse
+    L3 -->|"Still Blocked"| L4["Tier 4: Managed Unblocker Fallback"]
+    L4 --> Parse
+
+    subgraph Parse["Data Cleaning & Structuring (htmlJson.py)"]
+        direction TB
+        CSS["CSS Selector Filter (soupsieve)"]
+        Strip["Strip script / style / noscript / template"]
+        Out["Output: Clean Text + Structured JSON Trees"]
+        CSS --> Strip --> Out
+    end
+
+    Out --> ML["ML Training / Fine-Tuning / RAG / Pipelines"]
+```
+
+### B. End-to-End Cloud Architecture (AWS EC2 Split Two-Tier)
+
+Only **Machine 1 (Public Gateway)** is exposed to clients. All external API requests enter through Nginx on `/api/*` and are forwarded to **Machine 2 (Private API & Scraper Engine)** on port `5000`.
+
+```mermaid
+flowchart TB
+    User["Clients / ML Pipelines / Browsers"]
+
+    subgraph PublicTier["Machine 1: Public Gateway (AWS EC2 t7i - 4 GiB / 20 GiB)"]
+        direction TB
+        PubSG["Public Security Group (Inbound: 80 / 443)"]
+        Nginx["Nginx Reverse Proxy (:80)"]
+        Flask["Flask Portal & Playground (front_app.py :8080)"]
+        PubSG --> Nginx
+        Nginx -->|"/ (Docs & UI)"| Flask
+    end
+
+    subgraph PrivateTier["Machine 2: Private API & Scraper Engine (AWS EC2 t7i - 4 GiB / 20 GiB)"]
+        direction TB
+        PrivSG["Private Security Group (Port 5000 ONLY from Machine 1)"]
+        API["FastAPI Server (app.py :5000) — Auth, SSRF Guard, Semaphores"]
+        Engine["4-Tier Scraper Engine (smartScraper.py)"]
+        Parser["HTML-to-JSON Parser (htmlJson.py)"]
+        PrivSG --> API
+        API --> Engine
+        Engine --> Parser
+    end
+
+    Web["Target Websites / SPAs"]
+
+    User -->|"HTTP / HTTPS"| PubSG
+    Nginx -->|"/api/*"| PrivSG
+    Engine -->|"Outbound 80 / 443"| Web
+    Parser -->|"Clean JSON / Text / Screenshots / XHR"| API
+```
+
+### Layer-by-Layer Summary
+
+| Layer | Component | Responsibilities |
+|---|---|---|
+| **1. Gateway & UI** | Nginx + Flask (`front_app.py`) | Sole public entry point. Serves docs, authenticated Playground, and reverse-proxies `/api/*` to the private backend. No browsers run here. |
+| **2. API & Guardrails** | FastAPI (`app.py`) | Enforces token authentication, SSRF target validation, concurrency semaphores (`max_browsers`, `max_http`, `queue_timeout`), and REST routes. |
+| **3. Escalating Fetch** | `smartScraper.py` | Runs the lowest working tier (`curl_cffi` → `patchright` → `camoufox` → ZenRows fallback) with retry/scroll/wait controls. |
+| **4. ML Data Structuring** | `htmlJson.py` | Validates CSS selectors, removes noisy tags, and converts HTML markup into clean text and predictable JSON trees. |
+
+---
+
+## 3. Deployment Model & Infrastructure
 
 | Dimension | Model | Description |
 |---|---|---|
-| **Cloud Deployment Model** | **Public Cloud (Split Two-Tier)** | Hosted on AWS EC2 (`us-east-1`) using two dedicated virtual machines separating the **public-facing frontend/gateway** from the **private API/scraping backend**. |
-| **Cloud Service Model** | **IaaS (Infrastructure as a Service)** | Provisioned on AWS EC2 instances where we manage the OS, Nginx reverse proxy, Python environments, FastAPI/Flask services, and headless browsers (`patchright`, `camoufox`) to deliver Skiptcha as an API platform. |
+| **Cloud Deployment Model** | **Public Cloud (Split Two-Tier)** | Hosted on AWS EC2 (`us-east-1`) using two dedicated instances separating the **public frontend/gateway** from the **private API/scraping backend**. |
+| **Cloud Service Model** | **IaaS (Infrastructure as a Service)** | Provisioned on AWS EC2 where the team manages the OS, Nginx reverse proxy, Python runtimes, FastAPI/Flask services, and headless browsers. |
 
----
+### Machine Specifications
 
-## 3. Infrastructure & Machine Specifications
-
-The platform runs on **2 × AWS EC2 `t7i` machines**, each provisioned with **4 GiB RAM** and **20 GiB storage**:
-
-| Role | Machine Type | vRAM | Storage | Software Stack | Responsibilities |
-|---|---|---|---|---|---|
-| **Machine 1 — Public Frontend & Gateway** | `t7i` | `4 GiB` | `20 GiB` | Nginx (`:80`), Flask (`front_app.py` on `:8080`) | Serves the public web UI/playground and acts as the sole reverse-proxy entry point for `/api/*`. No browsers or scraping engine run here. |
-| **Machine 2 — Private API & Scraper Engine** | `t7i` | `4 GiB` | `20 GiB` | FastAPI (`app.py` on `:5000`), `smartScraper.py`, `htmlJson.py`, Chrome & Camoufox | Executes all scraping tiers, browser pools, concurrency semaphores, SSRF checks, and HTML-to-JSON parsing in isolation. |
-
----
-
-## 4. Deployment Architecture & Security Groups
-
-### Network & Reverse-Proxy Architecture
-
-Only **Machine 1 (Frontend)** is exposed to end users. All external API calls pass through Nginx on `/api/*` and are forwarded to **Machine 2 (Private API)** on port `5000`:
-
-```
-                          Public Internet / Clients
-                                      │
-                                      ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│  Machine 1: Public Frontend & Gateway (44.200.241.47 — t7i, 4G / 20GiB)  │
-│  Security Group: Public SG (Inbound: 80/443 from 0.0.0.0/0)              │
-│                                                                          │
-│  ┌────────────────────────────────────────────────────────────────────┐  │
-│  │  Nginx Reverse Proxy (:80) [/etc/nginx/sites-available/skiptcha]   │  │
-│  │  ├── /       ──► Local Flask Frontend (127.0.0.1:8080)             │  │
-│  │  └── /api/*  ──► Private API Machine  (44.220.83.136:5000)         │  │
-│  └────────────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────┬────────────────────────────────────┘
-                                      │  Allowed only from 44.200.241.47/32
-                                      ▼  on TCP port 5000
-┌──────────────────────────────────────────────────────────────────────────┐
-│  Machine 2: Private API & Scraper (44.220.83.136 — t7i, 4G / 20GiB)      │
-│  Security Group: Private SG (sg-0b09a013f2d964b90)                       │
-│                                                                          │
-│  • FastAPI Server (app.py on 0.0.0.0:5000)                               │
-│  • 4-Tier Scraper Engine (smartScraper.py: HTTP, Chrome, Firefox, ZenRows)│
-│  • HTML-to-JSON Parser (htmlJson.py)                                     │
-└──────────────────────────────────────────────────────────────────────────┘
-```
+| Role | Machine Type | RAM | Storage | Stack |
+|---|---|---|---|---|
+| **Machine 1 — Public Frontend & Gateway** | `t7i` | `4 GiB` | `20 GiB` | Nginx (`:80`), Flask (`front_app.py` on `:8080`) |
+| **Machine 2 — Private API & Scraper Engine** | `t7i` | `4 GiB` | `20 GiB` | FastAPI (`app.py` on `:5000`), `smartScraper.py`, `htmlJson.py`, Chrome & Camoufox |
 
 ### Security Groups Configuration
 
-We isolate the two tiers using **two distinct AWS Security Groups**:
+1. **Public Security Group (Machine 1 — `<frontend-public-ip>`):**
+   - **Inbound:** HTTP (`80`) and HTTPS (`443`) from `0.0.0.0/0` (plus SSH `22` restricted to admin).
+   - **Outbound:** Forwards `/api/*` requests to `<private-api-ip>:5000`.
+2. **Private Security Group (Machine 2 — `<private-api-ip>`, `<private-sg-id>`):**
+   - **Inbound:** Allows **TCP port `5000` ONLY from Machine 1 (`<frontend-public-ip>/32`)**. Direct public traffic is blocked.
+   - **Outbound:** Allows outbound `80` / `443` / DNS so the scraping engine and browsers can fetch target websites.
 
-1. **Public Security Group (Frontend Machine — `44.200.241.47`):**
-   - **Inbound:** Allows public web traffic on ports `80` (HTTP) and `443` (HTTPS) from `0.0.0.0/0` (plus SSH `22` restricted to admin).
-   - **Outbound:** Allows outbound traffic to forward `/api/*` requests to `44.220.83.136:5000`.
+---
 
-2. **Private Security Group (API Machine — `sg-0b09a013f2d964b90` on `44.220.83.136`):**
-   - **Inbound:** Allows **TCP port `5000` ONLY from the Frontend Machine (`44.200.241.47/32`)**. Direct public traffic to the API machine is blocked.
-   - **Outbound:** Allows outbound traffic (`80`/`443`/DNS) so the scraping engine and headless browsers can fetch external target websites.
+## 4. API Endpoints & Quick Start
+
+**Authentication:** Send your API token via any of:
+- `Authorization: Bearer <your-api-token>`
+- `X-API-Key: <your-api-token>`
+- `?token=<your-api-token>`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | System health and active browser/HTTP concurrency slots |
+| `GET` | `/v1/levels` | Available scraping tiers in the current environment |
+| `POST` | `/v1/detect` | Auto-detect the lowest working tier for a target URL |
+| `POST` / `GET` | `/v1/scrape` | Fetch HTML/text/cookies/screenshots/XHR and optionally extract structured JSON |
+| `POST` | `/v1/html2json` | Convert raw or Base64 (`html_b64`) HTML into structured JSON |
+
+### Example Request
+
+```bash
+curl -X POST "http://<your-domain>/api/v1/scrape" \
+  -H "Authorization: Bearer <your-api-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://quotes.toscrape.com/",
+    "selector": ".quote",
+    "html2json": true,
+    "text": true
+  }'
+```
 
 <details>
-<summary><strong>Quick Reference: Endpoints, Configuration &amp; Running Locally</strong></summary>
+<summary><strong>Configuration &amp; Running Locally</strong></summary>
 
-- **Base API URL (via Nginx gateway):** `http://<frontend-domain>/api` (configured in [`config.yaml`](config.yaml))
-- **Auth:** `Authorization: Bearer <token>`, `X-API-Key: <token>`, or `?token=<token>`
-- **Core Endpoints:**
-  - `GET /health` — System health and active browser/HTTP slot counts
-  - `GET /v1/levels` — Available scraping tiers in the current environment
-  - `POST /v1/detect` — Auto-detect the lowest working tier for a URL
-  - `POST /v1/scrape` / `GET /v1/scrape` — Fetch page HTML/text/cookies and optionally extract structured JSON
-  - `POST /v1/html2json` — Convert raw or Base64 (`html_b64`) HTML into structured JSON
-- **Split-Machine Config (`config.yaml`):**
-  - `api.upstream_url: "http://44.220.83.136:5000"` routes the Playground (`front_app.py`) to the private API machine.
-  - Nginx (`/etc/nginx/sites-available/skiptcha`) proxies `/api/` to `http://44.220.83.136:5000/` and `/` to `http://127.0.0.1:8080`.
-- **Running Each Machine:**
-  - **API Machine:** `python app.py` (listens on `0.0.0.0:5000`)
-  - **Frontend Machine:** `python front_app.py` (listens on `0.0.0.0:8080`, fronted by Nginx on `:80`)
+1. Configure `config.yaml` (or set matching environment variables `DOMAIN`, `API_PREFIX`, `API_TOKEN`, `SECRET_KEY`, `AUTH_EMAIL`, `AUTH_PASSWORD`, `ZENROWS_API_KEY`):
+   - `domain: "http://<your-domain>"`
+   - `api_prefix: "/api"`
+   - Never commit real tokens, passwords, or session secrets to a public repository.
+2. Start the backend API:
+   ```bash
+   python app.py        # listens on 0.0.0.0:5000 (docs at /docs)
+   ```
+3. Start the frontend portal & playground:
+   ```bash
+   python front_app.py  # listens on 0.0.0.0:8080 (proxied by Nginx on :80)
+   ```
+4. Nginx routing (`/etc/nginx/sites-available/skiptcha`):
+   - `/` → `http://127.0.0.1:8080`
+   - `/api/` → `http://<private-api-ip>:5000/`
 
 </details>
 
 ---
 
-## 5. Future Enhancements
+## 5. Screenshots
 
-- **Load Balancer (AWS ALB / NLB):** Place an Application Load Balancer in front of multiple frontend/gateway and API worker instances to provide HTTPS/TLS termination, health checks, high availability, and horizontal auto-scaling under traffic spikes.
-- **Serverless Microservices with AWS Lambda:** Decouple lightweight, stateless tasks from the EC2 instances and run them as AWS Lambda microservices—such as:
-  - `/v1/html2json` DOM-to-JSON parsing
-  - Tier-1 fast HTTP (`curl_cffi`) fetch workers
-  - Asynchronous job dispatching, webhook notifications, and scheduled page-change monitors
-- **Queueing, Metering & Multi-Tenancy:** Introduce Redis job queues and token-bucket rate limiting, PostgreSQL for multi-tenant user accounts and API key management, and credit/plan enforcement.
-- **AI Schema Extraction & Recipe Caching:** Add LLM-powered structured schema extraction (`OpenAI` / `Gemini`) paired with per-domain recipe caching to reuse CSS/extraction rules without repeated LLM calls.
-- **Distributed Proxy Pool & Async Batch Jobs:** Integrate residential proxy rotation and asynchronous batch scraping (`POST /v1/jobs`) with webhook callbacks.
+Add your captured screenshots to `docs/screenshots/` and uncomment the table below to display them on GitHub:
+
+<!--
+| Interactive Playground (`/v1/scrape`) | Auto-Detection (`/v1/detect`) |
+|---|---|
+| ![Playground Scrape](docs/screenshots/playground-scrape.png) | ![Playground Detect](docs/screenshots/playground-detect.png) |
+
+| HTML → JSON Extraction (`/v1/html2json`) | Scraping Levels (`/levels`) |
+|---|---|
+| ![HTML to JSON](docs/screenshots/html2json.png) | ![Scraping Levels](docs/screenshots/levels.png) |
+-->
+
+---
+
+## 6. Future Enhancements
+
+- **Load Balancing (AWS ALB / NLB):** Add TLS termination, health checks, high availability, and horizontal auto-scaling across multiple frontend and API worker instances.
+- **Serverless Microservices (AWS Lambda):** Offload stateless tasks such as `/v1/html2json` parsing, Tier-1 fast HTTP (`curl_cffi`) workers, webhooks, and scheduled change monitors.
+- **Queueing, Metering & Multi-Tenancy:** Introduce Redis job queues, token-bucket rate limiting, PostgreSQL for multi-tenant user accounts/API keys, and plan/credit enforcement.
+- **AI Schema Extraction & Recipe Caching:** Add LLM-powered structured schema extraction (`OpenAI` / `Gemini`) paired with per-domain recipe caching to reuse extraction rules without repeated LLM calls.
+- **Distributed Proxy Pool & Async Batch Jobs:** Support residential proxy rotation and asynchronous batch scraping (`POST /v1/jobs`) with webhook callbacks.
+
+---
+
+## 7. Team
+
+| Name | Project |
+|---|---|
+| **Mounir** | Skiptcha |
+| **Aymane** | Skiptcha |
+| **Abderrahman** | Skiptcha |
+| **Charaf Eddine** | Skiptcha |
+
+---
+
+## License
+
+See [LICENSE](LICENSE) for details.
