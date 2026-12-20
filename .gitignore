@@ -243,5 +243,3 @@ report_levels.json
 *.log
 config.local.yaml
 
-config.bat
-node_modules
