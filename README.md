@@ -8,6 +8,16 @@ Built by **Mounir**, **Aymane**, **Abderrahman**, and **Charaf Eddine**.
 
 ---
 
+## Check the data path
+
+Start with `GET /health` to confirm the API is responding. For a first conversion, use a local HTML fragment such as `<h2>Agadir</h2>` and inspect the resulting `h2` field. This isolates conversion from page loading.
+
+| Question | Where to look |
+| --- | --- |
+| How are requests validated and routed? | [app.py](app.py) |
+| How is the web interface served? | [front_app.py](front_app.py) |
+| How are HTML elements represented in JSON? | [htmlJson.py](htmlJson.py) |
+
 ## 1. Problem Statement & Solution
 
 ### The Problem
@@ -216,3 +226,7 @@ Add your captured screenshots to `docs/screenshots/` and uncomment the table bel
 ## License
 
 See [LICENSE](LICENSE) for details.
+
+---
+
+**Topics** · [python](https://github.com/topics/python) · [web-scraping](https://github.com/topics/web-scraping) · [html-to-json](https://github.com/topics/html-to-json) · [data-extraction](https://github.com/topics/data-extraction) · [api](https://github.com/topics/api)
